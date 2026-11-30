@@ -295,6 +295,16 @@ As ortofotos vêm do levantamento de drone da empresa, em ECW ou JPEG2000, com 1
 
 **Pendência:** para o cliente (proprietário) ver a ortofoto, o GeoMap precisa ser hospedado (PEND-007) e ganhar login antes, pela DEC-033. Um MBTiles de vários GB também precisa de um lugar no servidor. Hoje tudo roda só no PC do usuário.
 
+## DEC-036 — Modo apresentação
+
+Status: pedido pelo usuário em 30/11/2026, para mostrar o protótipo ao cliente no mesmo dia, pela tela compartilhada do PC dele ("meu chefe pediu pra mostrarmos o protótipo para o cliente"). O desenvolvimento do roadmap ficou pausado para isso.
+
+- **Como liga:** abra o site com `?apresentacao` no fim do endereço ou use `VITE_GEOMAP_PRESENTATION=true` no `.env.local`. Sem isso, o site fica igual a antes.
+- **Cabeçalho:** mostra o nome da empresa (`VITE_GEOMAP_COMPANY_NAME`, padrão "Geofran Engenharia") ou um logo (`VITE_GEOMAP_COMPANY_LOGO_URL`), o nome do cliente (`VITE_GEOMAP_CLIENT_NAME`) e um subtítulo. Continuam a escolha do projeto e a ortofoto. O botão de importar some, e a barra de status só aparece quando há algo a avisar.
+- **Painel do clique:** mostra o tipo da rede em português e só os dados que o cliente entende, em ordem fixa e com unidade: tipo da peça, diâmetro, material, profundidades média, inicial e final, e pontos medidos em campo. Também mostra os atributos próprios dos blocos. Os campos do CAD (handle, tipo de entidade, escala, rotação, nome do bloco, origem da profundidade) e os IDs ficam escondidos.
+- **Dados do cliente:** o nome do cliente e o logo ficam só no `.env.local` e em `public/marca/`, fora do Git (o `.gitignore` já exclui `.env.*`). Nenhum valor real fica no repositório.
+- **Fora daqui:** hospedagem e login para o cliente acessar sozinho (PEND-007, DEC-033) continuam pendentes.
+
 ## Decisões pendentes
 
 | ID provisório | Decisão | Momento esperado |

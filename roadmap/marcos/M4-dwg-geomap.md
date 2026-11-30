@@ -29,6 +29,7 @@
 | 16/11/2026 | D-04: código próprio (GUID em XData) gravado pelo GAE em cada feição | Usuário |
 | 16/11/2026 | `sourceSystem` único `GeoAutoEngine`; cópia/BREAK: o handle mais antigo fica com o código | Agente (DEC-ECO-0003) |
 | 16/11/2026 | M4.6 (pedido novo, prioridade): ortofoto por projeto; conversão manual e gratuita (GDAL do QGIS) para MBTiles; arquivo com o nome do projeto | Usuário |
+| 30/11/2026 | Pausa do desenvolvimento para o modo apresentação do GeoMap (DEC-036 do GeoMap): protótipo mostrado ao cliente no mesmo dia, pela tela compartilhada do PC do usuário; marca Geofran e nome do cliente no cabeçalho; painel do clique só com dados que o cliente entende | Usuário |
 | 16/11/2026 | M4.4: descartar o script privado (GM-09); aposentar a ponte DXF sem a comparação final | Usuário |
 | 16/11/2026 | M4.3e: uma rede por layer, como a ponte DXF; diâmetro e material lidos do nome `RD_<diâmetro>[_<material>]` | Usuário |
 | 16/11/2026 | M4.5 (pedido novo, fora do roadmap original): botão Importar no site para testar visualmente; sempre ligado, risco de não ter login aceito | Usuário |

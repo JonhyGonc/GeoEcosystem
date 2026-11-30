@@ -250,4 +250,28 @@ describe('GeoMap app', () => {
     ).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
+  it('shows the company and client and hides the import in presentation mode', async () => {
+    stubApi({ '/api/projects': { projects: [] } })
+
+    render(
+      <App
+        presentation={{
+          enabled: true,
+          companyName: 'Empresa Exemplo',
+          logoUrl: null,
+          clientName: 'Cliente Exemplo',
+          subtitle: null,
+        }}
+      />,
+    )
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Cliente Exemplo' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Empresa Exemplo')).toBeInTheDocument()
+    expect(screen.queryByText('Protótipo 0.1')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /importar/i })).not.toBeInTheDocument()
+    expect(await screen.findByText('Nenhum projeto importado')).toBeInTheDocument()
+    expect(document.title).toBe('Cliente Exemplo — Empresa Exemplo')
+  })
 })

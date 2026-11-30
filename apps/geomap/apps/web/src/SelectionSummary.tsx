@@ -1,11 +1,14 @@
 import type { SelectedNetworkFeature } from './map/networkLayer'
 import type { FeatureDetailsState } from './api/featureDetails'
+import { networkTypeLabel, presentAttributes } from './presentation'
 
 interface SelectionSummaryProps {
   readonly selection: SelectedNetworkFeature
   readonly detailsState: FeatureDetailsState
   readonly onClear: () => void
   readonly onRetry: () => void
+  /** Modo apresentação: só os dados que o cliente entende, sem IDs nem campos do CAD. */
+  readonly presentation?: boolean
 }
 
 export function SelectionSummary({
@@ -13,7 +16,43 @@ export function SelectionSummary({
   detailsState,
   onClear,
   onRetry,
+  presentation = false,
 }: SelectionSummaryProps) {
+  if (presentation) {
+    return (
+      <aside
+        className="selection-summary selection-summary--presentation"
+        aria-label="Elemento selecionado"
+        aria-live="polite"
+      >
+        <div className="selection-summary__heading">
+          <span
+            className="selection-summary__swatch"
+            style={{ backgroundColor: selection.color }}
+            aria-hidden="true"
+          />
+          <div>
+            <span className="selection-summary__eyebrow">
+              {networkTypeLabel(selection.networkType)}
+            </span>
+            <strong>{selection.networkName}</strong>
+          </div>
+        </div>
+        <section className="selection-summary__attributes" aria-label="Informações">
+          <h3>Informações</h3>
+          <PresentedAttributes state={detailsState} onRetry={onRetry} />
+        </section>
+        <button
+          className="selection-summary__clear"
+          type="button"
+          onClick={onClear}
+        >
+          Fechar
+        </button>
+      </aside>
+    )
+  }
+
   return (
     <aside
       className="selection-summary"
@@ -53,6 +92,32 @@ export function SelectionSummary({
         Limpar seleção
       </button>
     </aside>
+  )
+}
+
+function PresentedAttributes({
+  state,
+  onRetry,
+}: {
+  readonly state: FeatureDetailsState
+  readonly onRetry: () => void
+}) {
+  if (state.kind !== 'ready') return <FeatureAttributes state={state} onRetry={onRetry} />
+
+  const attributes = presentAttributes(state.details.properties)
+  if (attributes.length === 0) {
+    return (
+      <p className="selection-summary__message">
+        Sem informações cadastradas para este elemento.
+      </p>
+    )
+  }
+  return (
+    <dl className="selection-summary__properties">
+      {attributes.map((attribute) => (
+        <Detail key={attribute.label} label={attribute.label} value={attribute.value} />
+      ))}
+    </dl>
   )
 }
 

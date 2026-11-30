@@ -668,3 +668,65 @@
 .orthophoto-control__hint--error {
   color: #a3352a;
 }
+
+/* Modo apresentação (30/11/2026): marca da empresa e cliente no cabeçalho,
+   sem importação; painel de detalhes só com os dados que o cliente entende. */
+.map-header--presentation {
+  overflow: hidden;
+  padding-top: 22px;
+  border-color: rgb(18 54 74 / 16%);
+  background: rgb(255 255 255 / 97%);
+}
+
+.map-header--presentation::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 5px;
+  background: linear-gradient(90deg, #12364a 0%, #1f6f8b 55%, #3fa7c4 100%);
+  content: '';
+}
+
+.map-brand__company {
+  display: inline-block;
+  margin-bottom: 10px;
+  color: #1f6f8b;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.map-brand__logo {
+  display: block;
+  max-width: 180px;
+  max-height: 44px;
+  margin-bottom: 12px;
+}
+
+.map-header--presentation h1 {
+  font-size: clamp(1.6rem, 3.2vw, 2rem);
+}
+
+.map-header--presentation p {
+  margin-top: 5px;
+}
+
+.map-shell--presentation .selection-summary {
+  bottom: 28px;
+}
+
+.selection-summary--presentation .selection-summary__heading {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e3edf0;
+}
+
+.selection-summary--presentation .selection-summary__heading strong {
+  font-size: 1.08rem;
+}
+
+.selection-summary--presentation .selection-summary__properties dd {
+  color: #12364a;
+  font-weight: 650;
+}
