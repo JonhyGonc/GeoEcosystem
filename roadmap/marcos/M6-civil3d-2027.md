@@ -1,6 +1,6 @@
 # M6 — GeoAutoEngine no Civil 3D 2027
 
-- **Estado:** M6.1 em revisão (PR #33).
+- **Estado:** M6.1 mesclado em 30/11/2026 (PR #33); falta o roteiro no Civil 3D 2027, quando for instalado.
 - **Origem:** pedido do usuário em 17/11/2026: a empresa vai migrar para o Civil 3D 2027.
 - **Dono:** agente único (Emenda 2); compilação, teste no Civil 3D 2027, merge e instalação: usuário.
 - **Objetivo:** o mesmo GeoAutoEngine funciona no Civil 3D 2026 e no 2027, com um instalador só, durante toda a migração da equipe.
