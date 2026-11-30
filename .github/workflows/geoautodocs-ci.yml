@@ -4,7 +4,7 @@ name: GeoAutoDocs — CI
 
 # CI permanente do GeoAutoDocs (M1.0 do roadmap GeoEcosystem).
 # Compila a solução e executa todos os testes em Release no Windows,
-# porque o aplicativo é WPF (net8.0-windows).
+# porque o aplicativo é WPF (net10.0-windows).
 
 on:
   push:
@@ -45,10 +45,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Instalar .NET 8
+      - name: Instalar .NET 10
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: "8.0.x"
+          dotnet-version: "10.0.x"
 
       - name: Restore
         run: dotnet restore GeoAutoDocs.sln

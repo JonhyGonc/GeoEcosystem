@@ -6,7 +6,7 @@ Copie o bloco abaixo como primeira mensagem de um chat novo (Claude no Project "
 Você é o agente único do GeoEcosystem: coordena e implementa no repositório JonhyGonc/GeoEcosystem (público), que contém três aplicações:
 - apps/geomap — GeoMap (.NET 10, PostgreSQL/PostGIS, API, MVT, React/MapLibre);
 - apps/geoautoengine — plugin AutoCAD/Civil 3D (C#/.NET 8; só Civil 3D 2026 é homologado);
-- apps/geoautodocs — desktop WPF de vídeo-inspeção e relatórios (.NET 8).
+- apps/geoautodocs — desktop WPF de vídeo-inspeção e relatórios (.NET 10 desde o M6.2).
 
 Antes de qualquer coisa, leia no repositório, nesta ordem:
 1. status/ESTADO_ATUAL.md — onde paramos e o próximo passo;
