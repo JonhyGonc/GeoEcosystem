@@ -77,7 +77,24 @@ New-Item -ItemType Directory -Path $bundleRoot -Force | Out-Null
 
 & $dotnet restore $solution --nologo
 if ($LASTEXITCODE -ne 0) { throw "dotnet restore falhou: $LASTEXITCODE" }
-& $dotnet test $testProject --configuration $Configuration --no-restore --nologo --logger "console;verbosity=minimal"
+# Os testes EXTERNAL leem as pastas privadas "reference" e "GeoAutoEngine.Legacy", que ficam fora do Git
+# (README, "Testes que dependem de dados externos"). Sem elas, faz como a CI e pula só essa categoria.
+function Find-ExternalFolder([string]$name) {
+    $directory = Get-Item -LiteralPath $root
+    while ($directory) {
+        if (Test-Path -LiteralPath (Join-Path $directory.FullName $name) -PathType Container) { return $true }
+        $directory = $directory.Parent
+    }
+    return $false
+}
+$testArguments = @($testProject, "--configuration", $Configuration, "--no-restore", "--nologo", "--logger", "console;verbosity=minimal")
+if ((Find-ExternalFolder "reference") -and (Find-ExternalFolder "GeoAutoEngine.Legacy")) {
+    Write-Output "Pastas de dados externos encontradas: rodando todos os testes."
+} else {
+    Write-Output "Pastas 'reference'/'GeoAutoEngine.Legacy' nao encontradas: pulando os testes EXTERNAL, como a CI."
+    $testArguments += @("--filter", "Category!=EXTERNAL")
+}
+& $dotnet test @testArguments
 if ($LASTEXITCODE -ne 0) { throw "Testes C# falharam: $LASTEXITCODE" }
 
 foreach ($version in $Versions) {

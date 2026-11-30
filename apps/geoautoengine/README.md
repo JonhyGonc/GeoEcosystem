@@ -56,7 +56,7 @@ A CI (`.github/workflows/geoautoengine-tests.yml`, Windows) roda a suíte inteir
 .\.dotnet\dotnet.exe test tests\GeoAutoEngine.Tests\GeoAutoEngine.Tests.csproj -c Release --filter "Category=EXTERNAL"
 ```
 
-Sem essas pastas, os testes `EXTERNAL` falham, inclusive os que também fazem parte da suíte `fast`.
+Sem essas pastas, os testes `EXTERNAL` falham, inclusive os que também fazem parte da suíte `fast`. O `scripts\build-release.ps1` (e o `Gerar instalador do GeoAutoEngine.cmd`) faz como a CI: se não achar as duas pastas, pula só os testes `EXTERNAL` e avisa na tela.
 
 `DrawingPlanBuilderTests.Stage4CadSmokeFixture_ProducesFourFixedAndThreeGeometryPendingItems` lê `samples/stage4_cad_smoke_day*.csv`, que estão versionados. Ele não depende mais de dados externos nem do nome da pasta do clone, e roda na CI.
 
