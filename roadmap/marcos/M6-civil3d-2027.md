@@ -14,7 +14,7 @@
 | Passo | Entrega | Verificação | Estado |
 |---|---|---|---|
 | M6.1 | Host 2027: `AutodeskAutoCADVersion=2027` → `net10.0-windows`; `PackageContents.xml` com R26.0 em `Contents/2027`; `Instalar GeoAutoEngine 3.cmd` instala em todo Civil 3D 2026 e 2027 encontrado; SDK do .NET 10 para compilar (o host 2026 continua .NET 8) | CI verde (testes no SDK 10); roteiro no Civil 3D 2026 (nada mudou) e no 2027 | 🔄 |
-| M6.2 | GAD e biblioteca do contrato no .NET 10 (o .NET 8 perdeu o suporte em 10/11/2026) | CI da biblioteca e do GAD; roteiro de correções GAE ↔ GAD | ⏳ depois do M6.1 (decisão do usuário) |
+| M6.2 | GAD e biblioteca do contrato no .NET 10 (o .NET 8 perdeu o suporte em 10/11/2026) | CI da biblioteca e do GAD; roteiro de correções GAE ↔ GAD | 🔄 PR #39: GAD 1.2.0 em `net10.0`/`net10.0-windows`, EF Core e System.Drawing 10; biblioteca em `net8.0` e `net10.0` |
 | M6.3 | Instalador da equipe (`build-release.ps1`, `GeoAutoEngine3_Setup.exe`) com o host 2027 | Setup instala no 2026 e no 2027 | ⏳ junto com a instalação na equipe (fim do projeto) |
 
 ## Decisões tomadas neste marco
@@ -23,6 +23,7 @@
 | 17/11/2026 | 2026 e 2027 juntos, num instalador só, durante a migração | Usuário |
 | 17/11/2026 | Fazer agora, antes do M5 | Usuário |
 | 17/11/2026 | GAD e biblioteca no .NET 10 depois, num PR separado | Usuário |
+| 30/11/2026 | Voltar ao roadmap depois do modo apresentação: M6.2 agora; o GeoMap continua só no PC do usuário (cliente vê por tela compartilhada; hospedagem, PEND-007, fica pendente) | Usuário |
 
 ## Pontos de atenção
 - A CI não compila o plugin (exige as DLLs da Autodesk). O host 2027 só é compilado de verdade na máquina do usuário, depois de instalar o Civil 3D 2027 e o SDK do .NET 10.

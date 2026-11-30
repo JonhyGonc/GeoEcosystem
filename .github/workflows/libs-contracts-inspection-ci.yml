@@ -29,7 +29,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "8.0.x"
+          dotnet-version: |
+            8.0.x
+            10.0.x
       - name: Testes da biblioteca contra as fixtures
         run: >-
           dotnet test libs/GeoEcosystem.Contracts.Inspection.Tests/GeoEcosystem.Contracts.Inspection.Tests.csproj

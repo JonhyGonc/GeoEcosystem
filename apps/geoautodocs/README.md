@@ -10,8 +10,8 @@ O repositório antigo `JonhyGonc/GeoAutoDocs` está arquivado (somente leitura);
 
 | Item | Tecnologia |
 |---|---|
-| Aplicativo | .NET 8, WPF (`net8.0-windows`), Windows x64 |
-| Persistência local | SQLite via Entity Framework Core 8 |
+| Aplicativo | .NET 10, WPF (`net10.0-windows`), Windows x64 (M6.2, 30/11/2026; até a 1.1.0 era .NET 8) |
+| Persistência local | SQLite via Entity Framework Core 10 |
 | Vídeo | LibVLCSharp + LibVLC (inclui AVI) |
 | Relatórios | DocumentFormat.OpenXml |
 | Testes | xUnit |
@@ -35,7 +35,7 @@ docs/                          Documentação técnica
 
 ## Compilar e testar
 
-Requisitos: Windows e [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+Requisitos: Windows e [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```powershell
 dotnet build GeoAutoDocs.sln -c Release

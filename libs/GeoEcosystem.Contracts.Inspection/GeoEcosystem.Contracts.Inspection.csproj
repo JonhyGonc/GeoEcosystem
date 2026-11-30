@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Contrato GADX + GeoAutoDocs.Inspection compartilhado pelo GeoAutoEngine e pelo GeoAutoDocs
        (DEC-ECO-0002, M3.3). Especificação: contratos/gadx-inspecao/SPEC.md.
-       Só .NET 8: decisão do usuário em 16/11/2026 (a troca para .NET 10 é o M6.2).
-       O GAE compila esta biblioteca com o SDK do .NET 10 (M6.1). C# 12 e as regras de análise do .NET 8
-       ficam fixos para o resultado ser o mesmo nos dois SDKs. -->
+       .NET 8 e .NET 10 (M6.2, 30/11/2026): o host 2026 do GAE é .NET 8 e o GeoAutoDocs e o host 2027
+       são .NET 10. O código é o mesmo nos dois; C# 12 e as regras de análise do .NET 8 ficam fixos
+       para o resultado não depender do alvo. O .NET 8 só sai quando o host 2026 sair. -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>12.0</LangVersion>

@@ -1,6 +1,6 @@
 # Distribuição Windows
 
-Versão atual: **1.1.0**. O número fica em dois lugares, que devem andar juntos:
+Versão atual: **1.2.0** (.NET 10, M6.2). A 1.1.0 era .NET 8. O número fica em dois lugares, que devem andar juntos:
 
 - `src/GeoAutoDocs.App/GeoAutoDocs.App.csproj` (`<Version>`);
 - `installer/GeoAutoDocs.iss` (`#define AppVersion`).
@@ -8,11 +8,11 @@ Versão atual: **1.1.0**. O número fica em dois lugares, que devem andar juntos
 ## Pré-requisitos (só na máquina que gera o instalador)
 
 - Windows 10/11 x64.
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (`dotnet --list-sdks` deve listar uma versão 8.x).
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (`dotnet --list-sdks` deve listar uma versão 10.x; o `global.json` pede a 10.0.100 ou mais nova).
 - [Git](https://git-scm.com/download/win).
 - [Inno Setup 6](https://jrsoftware.org/isdl.php).
 
-Quem só vai instalar o GeoAutoDocs não precisa de nenhum desses itens: a publicação é autocontida e já inclui .NET 8, LibVLC, SQLite e o modelo de relatório.
+Quem só vai instalar o GeoAutoDocs não precisa de nenhum desses itens: a publicação é autocontida e já inclui .NET 10, LibVLC, SQLite e o modelo de relatório.
 
 ## 1. Obter o código da versão
 
