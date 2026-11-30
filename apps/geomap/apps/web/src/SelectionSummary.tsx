@@ -1,6 +1,6 @@
 import type { SelectedNetworkFeature } from './map/networkLayer'
 import type { FeatureDetailsState } from './api/featureDetails'
-import { networkTypeLabel, presentAttributes } from './presentation'
+import { presentFeature } from './presentation'
 
 interface SelectionSummaryProps {
   readonly selection: SelectedNetworkFeature
@@ -19,6 +19,10 @@ export function SelectionSummary({
   presentation = false,
 }: SelectionSummaryProps) {
   if (presentation) {
+    const presented = presentFeature(
+      selection,
+      detailsState.kind === 'ready' ? detailsState.details : null,
+    )
     return (
       <aside
         className="selection-summary selection-summary--presentation"
@@ -32,15 +36,17 @@ export function SelectionSummary({
             aria-hidden="true"
           />
           <div>
-            <span className="selection-summary__eyebrow">
-              {networkTypeLabel(selection.networkType)}
-            </span>
-            <strong>{selection.networkName}</strong>
+            <span className="selection-summary__eyebrow">{presented.kindLabel}</span>
+            <strong>{presented.title}</strong>
           </div>
         </div>
         <section className="selection-summary__attributes" aria-label="Informações">
           <h3>Informações</h3>
-          <PresentedAttributes state={detailsState} onRetry={onRetry} />
+          <PresentedAttributes
+            state={detailsState}
+            attributes={presented.attributes}
+            onRetry={onRetry}
+          />
         </section>
         <button
           className="selection-summary__clear"
@@ -97,14 +103,15 @@ export function SelectionSummary({
 
 function PresentedAttributes({
   state,
+  attributes,
   onRetry,
 }: {
   readonly state: FeatureDetailsState
+  readonly attributes: readonly { readonly label: string; readonly value: string }[]
   readonly onRetry: () => void
 }) {
   if (state.kind !== 'ready') return <FeatureAttributes state={state} onRetry={onRetry} />
 
-  const attributes = presentAttributes(state.details.properties)
   if (attributes.length === 0) {
     return (
       <p className="selection-summary__message">

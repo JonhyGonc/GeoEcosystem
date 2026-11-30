@@ -137,3 +137,97 @@ const NETWORK_TYPE_LABELS: Readonly<Record<string, string>> = {
 export function networkTypeLabel(type: string): string {
   return NETWORK_TYPE_LABELS[type.trim().toLowerCase()] ?? type
 }
+
+export interface PresentedFeature {
+  readonly kindLabel: string
+  readonly title: string
+  readonly attributes: PresentedAttribute[]
+}
+
+interface PresentableSelection {
+  readonly networkName: string
+  readonly networkType: string
+}
+
+interface PresentableDetails {
+  readonly sourceLayer: string | null
+  readonly sourceType: string
+  readonly properties: Readonly<Record<string, unknown>>
+  readonly createdAt: string
+  readonly lengthMetres?: number | null
+}
+
+// Redes exportadas sem tipo ("Não identificada") ganham o tipo e o nome pela camada do CAD,
+// por exemplo "GF-Rede Esgoto" → "Rede de esgoto" / "Rede Esgoto". É só exibição: o dado não muda.
+const TYPE_BY_LAYER_WORD: readonly [RegExp, string][] = [
+  [/ESGOTO/, 'sewer'],
+  [/PLUVIAL|DRENAGEM|GALERIA/, 'stormwater'],
+  [/AGUA|ADUTORA|ABASTEC/, 'water'],
+  [/\bGAS\b/, 'gas'],
+]
+
+export function presentFeature(
+  selection: PresentableSelection,
+  details: PresentableDetails | null,
+): PresentedFeature {
+  const layer = layerDisplayName(details?.sourceLayer ?? null)
+  const unidentified = isUnidentified(selection)
+  const inferredType = unidentified
+    ? inferTypeFromText(`${details?.sourceLayer ?? ''} ${selection.networkName}`)
+    : null
+  const typeKey = inferredType ?? selection.networkType
+  const kindLabel = NETWORK_TYPE_LABELS[typeKey.trim().toLowerCase()] ?? 'Rede'
+  const title = unidentified && layer ? layer : selection.networkName
+
+  if (!details) return { kindLabel, title, attributes: [] }
+
+  const attributes: PresentedAttribute[] = []
+  const isLine =
+    details.lengthMetres !== undefined && details.lengthMetres !== null
+      ? true
+      : /LINE|POLYLINE/i.test(details.sourceType)
+  const element = isLine ? 'Tubulação' : /BLOCK/i.test(details.sourceType) ? 'Peça' : null
+  if (element) attributes.push({ label: 'Elemento', value: element })
+  if (typeof details.lengthMetres === 'number' && Number.isFinite(details.lengthMetres)) {
+    attributes.push({ label: 'Extensão', value: `${numberText(details.lengthMetres, 2)} m` })
+  }
+  attributes.push(...presentAttributes(details.properties))
+  if (layer && layer !== title) attributes.push({ label: 'Camada no projeto', value: layer })
+  const created = new Date(details.createdAt)
+  if (!Number.isNaN(created.getTime())) {
+    attributes.push({
+      label: 'Cadastrado em',
+      value: new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(created),
+    })
+  }
+  return { kindLabel, title, attributes }
+}
+
+function isUnidentified(selection: PresentableSelection): boolean {
+  const type = selection.networkType.trim().toLowerCase()
+  return (
+    type === 'unidentified' ||
+    type === '' ||
+    normalize(selection.networkName) === 'NAO IDENTIFICADA'
+  )
+}
+
+function inferTypeFromText(text: string): string | null {
+  const normalized = normalize(text)
+  for (const [pattern, type] of TYPE_BY_LAYER_WORD) {
+    if (pattern.test(normalized)) return type
+  }
+  return null
+}
+
+function layerDisplayName(layer: string | null): string | null {
+  const trimmed = layer?.trim()
+  if (!trimmed) return null
+  // Prefixo de padrão de camadas da empresa (ex.: "GF-"), que não diz nada ao cliente.
+  const withoutPrefix = trimmed.replace(/^[A-Za-z]{1,3}-\s*/, '').replace(/_/g, ' ').trim()
+  return withoutPrefix || trimmed
+}
+
+function normalize(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim()
+}

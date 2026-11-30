@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { networkTypeLabel, presentAttributes, readPresentationConfig } from './presentation'
+import {
+  networkTypeLabel,
+  presentAttributes,
+  presentFeature,
+  readPresentationConfig,
+} from './presentation'
 
 describe('readPresentationConfig', () => {
   it('stays off by default and keeps the company name', () => {
@@ -79,5 +84,59 @@ describe('networkTypeLabel', () => {
     expect(networkTypeLabel('water')).toBe('Rede de água')
     expect(networkTypeLabel('stormwater')).toBe('Drenagem pluvial')
     expect(networkTypeLabel('telecom')).toBe('telecom')
+  })
+})
+
+describe('presentFeature', () => {
+  const unidentifiedSelection = { networkName: 'Não identificada', networkType: 'unidentified' }
+
+  it('names an unidentified network by its CAD layer and shows the line length', () => {
+    const presented = presentFeature(unidentifiedSelection, {
+      sourceLayer: 'GF-Rede Esgoto',
+      sourceType: 'Polyline',
+      createdAt: '2026-11-17T11:46:00Z',
+      lengthMetres: 48.37,
+      properties: { cadHandle: 'E42F', cadEntityType: 'Polyline', vertexCount: 2, closed: false },
+    })
+
+    expect(presented.kindLabel).toBe('Rede de esgoto')
+    expect(presented.title).toBe('Rede Esgoto')
+    expect(presented.attributes).toEqual([
+      { label: 'Elemento', value: 'Tubulação' },
+      { label: 'Extensão', value: '48,37 m' },
+      { label: 'Cadastrado em', value: '17/11/2026' },
+    ])
+  })
+
+  it('keeps a named network and lists depths, fitting type and the CAD layer', () => {
+    const presented = presentFeature(
+      { networkName: 'Adutora 110', networkType: 'water' },
+      {
+        sourceLayer: 'RD_110_PEAD',
+        sourceType: 'BlockReference',
+        createdAt: '2026-11-17T11:46:00Z',
+        lengthMetres: null,
+        properties: { tipoPeca: 'Registro', bloco: 'REG_110' },
+      },
+    )
+
+    expect(presented.kindLabel).toBe('Rede de água')
+    expect(presented.title).toBe('Adutora 110')
+    expect(presented.attributes.map((attribute) => attribute.label)).toEqual([
+      'Elemento',
+      'Tipo da peça',
+      'Camada no projeto',
+      'Cadastrado em',
+    ])
+    expect(presented.attributes[0].value).toBe('Peça')
+    expect(presented.attributes[2].value).toBe('RD 110 PEAD')
+  })
+
+  it('shows the heading before the details arrive', () => {
+    expect(presentFeature(unidentifiedSelection, null)).toEqual({
+      kindLabel: 'Rede',
+      title: 'Não identificada',
+      attributes: [],
+    })
   })
 })
