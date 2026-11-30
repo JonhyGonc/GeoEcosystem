@@ -7,9 +7,9 @@
 > | M1 — Versão oficial completa | ✅ concluído em 12/11/2026 ([marcos/M1](marcos/M1-versao-oficial.md)) |
 > | M2 — Monorepo | ✅ concluído em 16/11/2026 ([marcos/M2](marcos/M2-monorepo.md)) |
 > | M3 — Contrato GADX | ✅ concluído em 16/11/2026; instalação na equipe adiada para o fim do projeto, exceto o instalador `.exe` do GAE 3.3.0 (adiantado pelo usuário em 30/11/2026; PR #35, levado à `main` pelo PR #36) ([marcos/M3](marcos/M3-contrato-gadx.md)) |
-> | M4 — Exportador GAE → GeoMap | ✅ M4.1 a M4.5 concluídos em 16/11/2026; ponte DXF aposentada; M4.6 (ortofoto, pedido do usuário) em revisão ([marcos/M4](marcos/M4-dwg-geomap.md)) |
-> | M5 — Anomalias no mapa | 🔄 decisões tomadas em 16/11/2026 ([marcos/M5](marcos/M5-anomalias-mapa.md), [DEC-ECO-0004](../decisoes/DEC-ECO-0004-anomalias-no-mapa.md)); a ortofoto (M4.6), o Civil 3D 2027 (M6) e as profundidades (M7) vêm antes, por prioridade do usuário |
-> | M6 — GAE no Civil 3D 2027 | 🔄 acrescentado pelo usuário em 17/11/2026 (a empresa vai migrar); feito **antes do M5**; M6.1 mesclado (PR #33, 30/11/2026), falta o roteiro no 2027 ([marcos/M6](marcos/M6-civil3d-2027.md)) |
+> | M4 — Exportador GAE → GeoMap | ✅ M4.1 a M4.5 concluídos em 16/11/2026; ponte DXF aposentada; M4.6 (ortofoto, pedido do usuário) mesclado (PRs #29 e #32) e em uso pelo usuário com ortofoto real; modo apresentação do GeoMap (pausa pedida pelo usuário em 30/11/2026, PRs #37 e #38) ([marcos/M4](marcos/M4-dwg-geomap.md)) |
+> | M5 — Anomalias no mapa | 🔄 decisões tomadas em 16/11/2026 ([marcos/M5](marcos/M5-anomalias-mapa.md), [DEC-ECO-0004](../decisoes/DEC-ECO-0004-anomalias-no-mapa.md)); a ortofoto (M4.6), o Civil 3D 2027 (M6) e as profundidades (M7) vieram antes, por prioridade do usuário; **próximo: M5.2** |
+> | M6 — GAE no Civil 3D 2027 | 🔄 acrescentado pelo usuário em 17/11/2026 (a empresa vai migrar); feito **antes do M5**; M6.1 (PR #33) e M6.2 (GAD 1.2.0 e biblioteca no .NET 10, PR #39) mesclados em 30/11/2026; faltam o roteiro do M6.2 no PC do usuário e o do M6.1 no 2027 ([marcos/M6](marcos/M6-civil3d-2027.md)) |
 > | M7 — Profundidades pelos pontos _TG | ✅ homologado em 25/11/2026 e mesclado em 30/11/2026 (PR #34); **emergencial**, pedido do usuário em 17/11/2026 ([marcos/M7](marcos/M7-profundidades-tg.md), [DEC-ECO-0005](../decisoes/DEC-ECO-0005-profundidades-pontos-tg.md) proposta) |
 
 - **Autor:** Chat 00
