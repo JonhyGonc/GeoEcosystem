@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl'
 import { ImportPanel } from './ImportPanel'
 import { LayerControl } from './LayerControl'
 import { OrthophotoControl, type OrthophotoState } from './OrthophotoControl'
+import { readPresentationConfig, type PresentationConfig } from './presentation'
 import { ProjectSelector } from './ProjectSelector'
 import { SelectionSummary } from './SelectionSummary'
 import {
@@ -51,7 +52,13 @@ import './App.css'
 
 interface AppProps {
   readonly configuration?: NetworkConfiguration
+  readonly presentation?: PresentationConfig
 }
+
+const defaultPresentation = readPresentationConfig(
+  import.meta.env,
+  typeof window === 'undefined' ? '' : window.location.search,
+)
 
 type ProjectLocationState = { readonly projectId: string } & (
   | { readonly kind: 'ready'; readonly location: ProjectLocation }
@@ -64,7 +71,10 @@ const LOADING_LAYERS_STATUS: NetworkStatus = {
   message: 'Carregando camadas…',
 }
 
-function App({ configuration = networkConfiguration }: AppProps) {
+function App({
+  configuration = networkConfiguration,
+  presentation = defaultPresentation,
+}: AppProps) {
   const mapContainer = useRef<HTMLDivElement>(null)
   const mapInstance = useRef<NetworkMapTarget>(null)
   const locatorTarget = useRef<ProjectLocatorTarget>(null)
@@ -101,6 +111,17 @@ function App({ configuration = networkConfiguration }: AppProps) {
     opacity: 1,
   })
   const orthophotoDisplayRef = useRef(orthophotoDisplay)
+
+  useEffect(() => {
+    if (!presentation.enabled) return
+    const previousTitle = document.title
+    document.title = presentation.clientName
+      ? `${presentation.clientName} — ${presentation.companyName}`
+      : presentation.companyName
+    return () => {
+      document.title = previousTitle
+    }
+  }, [presentation])
 
   useEffect(() => {
     if (!mapContainer.current) return
@@ -408,18 +429,27 @@ function App({ configuration = networkConfiguration }: AppProps) {
     projectCatalogStatus(configuration, projectCatalog) ??
     (layers.length > 0 ? summarizeNetworkLayers(layers) : networkStatus)
 
+  // Na apresentação, a barra de status só aparece quando há algo a avisar.
+  const showStatus = !presentation.enabled || displayedNetworkStatus.kind !== 'ready'
+
   return (
-    <main className="map-shell">
+    <main className={presentation.enabled ? 'map-shell map-shell--presentation' : 'map-shell'}>
       <div
         ref={mapContainer}
         className="map-canvas"
         aria-label="Mapa interativo GeoMap"
       />
 
-      <header className="map-header">
-        <span className="map-header__eyebrow">Protótipo 0.1</span>
-        <h1>GeoMap</h1>
-        <p>Visualizador geográfico de redes de tubulação</p>
+      <header className={presentation.enabled ? 'map-header map-header--presentation' : 'map-header'}>
+        {presentation.enabled ? (
+          <PresentationHeading presentation={presentation} />
+        ) : (
+          <>
+            <span className="map-header__eyebrow">Protótipo 0.1</span>
+            <h1>GeoMap</h1>
+            <p>Visualizador geográfico de redes de tubulação</p>
+          </>
+        )}
         {projectCatalog.kind === 'ready' && selectedProjectId && (
           <ProjectSelector
             projects={projectCatalog.projects}
@@ -440,7 +470,7 @@ function App({ configuration = networkConfiguration }: AppProps) {
             onDisplayChange={changeOrthophotoDisplay}
           />
         )}
-        {configuration.kind === 'ready' && (
+        {configuration.kind === 'ready' && !presentation.enabled && (
           <ImportPanel
             apiBaseUrl={configuration.value.apiBaseUrl}
             onImported={showImportedProject}
@@ -461,6 +491,7 @@ function App({ configuration = networkConfiguration }: AppProps) {
         <SelectionSummary
           selection={selectedFeature}
           detailsState={featureDetails}
+          presentation={presentation.enabled}
           onClear={() => layerController.current?.clearSelection()}
           onRetry={() => {
             setFeatureDetails({ kind: 'loading' })
@@ -469,15 +500,39 @@ function App({ configuration = networkConfiguration }: AppProps) {
         />
       )}
 
-      <aside
-        className={`map-status map-status--${displayedNetworkStatus.kind}`}
-        aria-label="Status das redes"
-        aria-live="polite"
-      >
-        <span className="map-status__dot" aria-hidden="true" />
-        <span>{displayedNetworkStatus.message}</span>
-      </aside>
+      {showStatus && (
+        <aside
+          className={`map-status map-status--${displayedNetworkStatus.kind}`}
+          aria-label="Status das redes"
+          aria-live="polite"
+        >
+          <span className="map-status__dot" aria-hidden="true" />
+          <span>{displayedNetworkStatus.message}</span>
+        </aside>
+      )}
     </main>
+  )
+}
+
+function PresentationHeading({
+  presentation,
+}: {
+  readonly presentation: PresentationConfig
+}) {
+  return (
+    <div className="map-brand">
+      {presentation.logoUrl ? (
+        <img
+          className="map-brand__logo"
+          src={presentation.logoUrl}
+          alt={presentation.companyName}
+        />
+      ) : (
+        <span className="map-brand__company">{presentation.companyName}</span>
+      )}
+      <h1>{presentation.clientName ?? 'Cadastro de redes'}</h1>
+      <p>{presentation.subtitle ?? 'Cadastro técnico de redes de tubulação'}</p>
+    </div>
   )
 }
 

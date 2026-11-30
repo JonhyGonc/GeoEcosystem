@@ -18,7 +18,11 @@ public sealed class FeatureDetailsQuery(NpgsqlDataSource dataSource)
             feature.source_layer,
             feature.source_type,
             feature.properties::text,
-            feature.created_at
+            feature.created_at,
+            CASE
+                WHEN GeometryType(feature.geometry) IN ('LINESTRING', 'MULTILINESTRING')
+                    THEN ST_Length(feature.geometry::geography)
+            END AS length_metres
         FROM network_features feature
         JOIN networks network ON network.id = feature.network_id
         WHERE network.project_id = @project_id
@@ -59,7 +63,8 @@ public sealed class FeatureDetailsQuery(NpgsqlDataSource dataSource)
             reader.IsDBNull(5) ? null : reader.GetString(5),
             reader.GetString(6),
             propertiesDocument.RootElement.Clone(),
-            reader.GetDateTime(8));
+            reader.GetDateTime(8),
+            reader.IsDBNull(9) ? null : Math.Round(reader.GetDouble(9), 2));
     }
 }
 
@@ -73,4 +78,5 @@ public sealed record FeatureDetailsResponse(
     string? SourceLayer,
     string SourceType,
     JsonElement Properties,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    double? LengthMetres);

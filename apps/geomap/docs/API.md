@@ -158,11 +158,12 @@ Exemplo resumido:
     "material": "PVC",
     "diameter": 300
   },
-  "createdAt": "2026-09-08T12:00:00Z"
+  "createdAt": "2026-09-08T12:00:00Z",
+  "lengthMetres": 48.37
 }
 ~~~
 
-A resposta não repete a geometria. `properties` é sempre um objeto JSON, podendo estar vazio; `sourceId` e `sourceLayer` podem ser nulos. O timeout do banco é de 5 segundos. Não existe endpoint para percorrer os atributos de uma rede inteira.
+A resposta não repete a geometria. `lengthMetres` é a extensão da linha em metros, medida sobre o elipsoide (`ST_Length` em `geography`) e arredondada em 2 casas; é `null` para pontos. O campo foi acrescentado em 30/11/2026 (DEC-036) e é opcional para quem lê. `properties` é sempre um objeto JSON, podendo estar vazio; `sourceId` e `sourceLayer` podem ser nulos. O timeout do banco é de 5 segundos. Não existe endpoint para percorrer os atributos de uma rede inteira.
 
 ## Consulta espacial por região
 

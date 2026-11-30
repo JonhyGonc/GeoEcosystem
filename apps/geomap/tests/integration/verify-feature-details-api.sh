@@ -28,6 +28,8 @@ jq --exit-status '
   and .sourceType == "TestLineString"
   and .properties == {"position":"inside"}
   and (.createdAt | type) == "string"
+  and (.lengthMetres | type) == "number"
+  and .lengthMetres > 0
 ' "$response_file" > /dev/null
 
 curl --fail-with-body --silent --show-error \

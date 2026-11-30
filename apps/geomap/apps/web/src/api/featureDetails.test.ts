@@ -26,6 +26,7 @@ const payload = {
   sourceType: 'Polyline',
   properties: { material: 'PVC', diameter: 300 },
   createdAt: '2026-09-08T12:00:00Z',
+  lengthMetres: 48.37,
 }
 
 afterEach(() => {
@@ -49,6 +50,20 @@ describe('feature details API', () => {
       buildFeatureDetailsUrl(config, selection),
       expect.objectContaining({ headers: { Accept: 'application/json' } }),
     )
+  })
+
+  it('accepts an older API without the line length', async () => {
+    const olderPayload: Record<string, unknown> = { ...payload }
+    delete olderPayload.lengthMetres
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => olderPayload }),
+    )
+
+    await expect(fetchFeatureDetails(config, selection)).resolves.toEqual({
+      ...olderPayload,
+      lengthMetres: null,
+    })
   })
 
   it('maps an absent feature to null', async () => {

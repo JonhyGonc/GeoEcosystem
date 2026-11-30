@@ -8,6 +8,8 @@ const UUID_PATTERN =
 
 export interface FeatureDetails {
   readonly createdAt: string
+  /** Extensão da linha em metros (null em pontos; ausente em APIs antigas). */
+  readonly lengthMetres?: number | null
   readonly id: string
   readonly networkId: string
   readonly networkName: string
@@ -72,6 +74,9 @@ function validateFeatureDetails(
     typeof payload.createdAt !== 'string' ||
     Number.isNaN(Date.parse(payload.createdAt)) ||
     !isRecord(payload.properties) ||
+    (payload.lengthMetres !== undefined &&
+      payload.lengthMetres !== null &&
+      (typeof payload.lengthMetres !== 'number' || !Number.isFinite(payload.lengthMetres))) ||
     !UUID_PATTERN.test(payload.projectId) ||
     !UUID_PATTERN.test(payload.id) ||
     !UUID_PATTERN.test(payload.networkId)
@@ -90,6 +95,7 @@ function validateFeatureDetails(
     sourceType: payload.sourceType.trim(),
     properties: payload.properties,
     createdAt: payload.createdAt,
+    lengthMetres: typeof payload.lengthMetres === 'number' ? payload.lengthMetres : null,
   }
 }
 

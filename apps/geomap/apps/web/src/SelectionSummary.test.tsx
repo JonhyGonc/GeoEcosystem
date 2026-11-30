@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SelectionSummary } from './SelectionSummary'
 
 describe('SelectionSummary', () => {
+  afterEach(() => cleanup())
+
   const selection = {
     color: '#167c80',
     featureId: '62000000-0000-4000-8000-000000000001',
@@ -114,5 +116,49 @@ describe('SelectionSummary', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
     expect(onRetry).toHaveBeenCalledOnce()
+  })
+  it('shows only client-friendly information in presentation mode', () => {
+    const onClear = vi.fn()
+    render(
+      <SelectionSummary
+        selection={{ ...selection, networkName: 'Adutora 110', networkType: 'water' }}
+        detailsState={{
+          kind: 'ready',
+          details: {
+            projectId: '60000000-0000-4000-8000-000000000001',
+            id: selection.featureId,
+            networkId: selection.networkId,
+            networkName: 'Adutora 110',
+            networkType: 'water',
+            sourceId: '2A7F',
+            sourceLayer: 'AGUA_110',
+            sourceType: 'Polyline',
+            createdAt: '2026-09-08T12:00:00Z',
+            properties: {
+              cadHandle: '2A7F',
+              cadEntityType: 'Polyline',
+              profundidadeMediaM: 1.45,
+              quantidadePontosProfundidade: 3,
+            },
+          },
+        }}
+        presentation
+        onClear={onClear}
+        onRetry={vi.fn()}
+      />,
+    )
+
+    const panel = screen.getByLabelText('Elemento selecionado')
+    expect(panel).toHaveTextContent('Rede de água')
+    expect(panel).toHaveTextContent('Adutora 110')
+    expect(screen.getByText('Profundidade média')).toBeInTheDocument()
+    expect(screen.getByText('1,45 m')).toBeInTheDocument()
+    expect(screen.getByText('Pontos medidos em campo')).toBeInTheDocument()
+    expect(panel).not.toHaveTextContent('2A7F')
+    expect(panel).not.toHaveTextContent('AGUA_110')
+    expect(panel).not.toHaveTextContent(selection.featureId)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(onClear).toHaveBeenCalledOnce()
   })
 })
