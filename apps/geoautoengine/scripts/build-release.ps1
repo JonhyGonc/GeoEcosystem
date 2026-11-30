@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet("Release")]
     [string]$Configuration = "Release",
 

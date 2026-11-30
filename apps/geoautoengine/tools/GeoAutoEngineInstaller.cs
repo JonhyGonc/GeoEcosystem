@@ -72,7 +72,7 @@ internal static class GeoAutoEngineInstaller
 
             // O pacote pode trazer só alguns anos (ex.: só o 2026); precisa servir para o Civil 3D deste computador.
             var bundledVersions = BundledVersions(bundleSource);
-            var usableVersions = detectedVersions.Where(version => bundledVersions.Contains(version)).ToList();
+            var usableVersions = detectedVersions.Where(candidate => bundledVersions.Contains(candidate)).ToList();
             if (usableVersions.Count == 0)
             {
                 throw new InvalidOperationException(
