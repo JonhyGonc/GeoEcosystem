@@ -52,7 +52,7 @@ internal static class GeoAutoEngineInstaller
         if (detectedVersions.Count == 0)
         {
             throw new InvalidOperationException(
-                "Nenhuma instalação compatível do Civil 3D 2024, 2025 ou 2026 foi encontrada.");
+                "Nenhuma instalação do Civil 3D (2024 a 2027) foi encontrada neste computador.");
         }
 
         var temporaryDirectory = Path.Combine(Path.GetTempPath(), "GeoAutoEngine-install-" + Guid.NewGuid().ToString("N"));
@@ -69,6 +69,17 @@ internal static class GeoAutoEngineInstaller
             }
 
             ValidateBundle(bundleSource);
+
+            // O pacote pode trazer só alguns anos (ex.: só o 2026); precisa servir para o Civil 3D deste computador.
+            var bundledVersions = BundledVersions(bundleSource);
+            var usableVersions = detectedVersions.Where(version => bundledVersions.Contains(version)).ToList();
+            if (usableVersions.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    "Este instalador traz o GeoAutoEngine para o Civil 3D " + string.Join(", ", bundledVersions.ToArray()) +
+                    ", mas neste computador foi encontrado o Civil 3D " + string.Join(", ", detectedVersions.ToArray()) + ".");
+            }
+
             var bundleInstall = InstalledBundlePath();
             Directory.CreateDirectory(Path.GetDirectoryName(bundleInstall));
             var backupPath = Path.Combine(temporaryDirectory, "previous.bundle");
@@ -98,8 +109,8 @@ internal static class GeoAutoEngineInstaller
             RegisterUninstall(version, installedSetup);
             ShowMessage(
                 quiet,
-                "GeoAutoEngine " + version + " instalado com sucesso.\n\nCivil 3D detectado: " +
-                string.Join(", ", detectedVersions.ToArray()) +
+                "GeoAutoEngine " + version + " instalado com sucesso.\n\nCivil 3D atendido: " +
+                string.Join(", ", usableVersions.ToArray()) +
                 "\n\nO GeoAutoEngine será carregado automaticamente ao abrir o Civil 3D.",
                 "GeoAutoEngine 3",
                 MessageBoxIcon.Information);
@@ -167,6 +178,7 @@ internal static class GeoAutoEngineInstaller
             new[] { "R24.3", "2024" },
             new[] { "R25.0", "2025" },
             new[] { "R25.1", "2026" },
+            new[] { "R26.0", "2027" },
         };
 
         using (var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
@@ -280,9 +292,6 @@ internal static class GeoAutoEngineInstaller
         var requiredFiles = new[]
         {
             Path.Combine(bundlePath, "PackageContents.xml"),
-            Path.Combine(bundlePath, "Contents", "2024", "GeoAutoEngine.Plugin.dll"),
-            Path.Combine(bundlePath, "Contents", "2025", "GeoAutoEngine.Plugin.dll"),
-            Path.Combine(bundlePath, "Contents", "2026", "GeoAutoEngine.Plugin.dll"),
             Path.Combine(bundlePath, "Contents", "Assets", "Templates", "folha_padrao.dwt"),
         };
 
@@ -293,6 +302,26 @@ internal static class GeoAutoEngineInstaller
                 throw new InvalidOperationException("O pacote não contém o arquivo obrigatório: " + requiredFile);
             }
         }
+
+        if (BundledVersions(bundlePath).Count == 0)
+        {
+            throw new InvalidOperationException("O pacote não contém o GeoAutoEngine para nenhum ano do Civil 3D.");
+        }
+    }
+
+    // Anos do Civil 3D que o pacote traz (pasta Contents\<ano> com o plugin).
+    private static List<string> BundledVersions(string bundlePath)
+    {
+        var result = new List<string>();
+        foreach (var version in new[] { "2024", "2025", "2026", "2027" })
+        {
+            if (File.Exists(Path.Combine(bundlePath, "Contents", version, "GeoAutoEngine.Plugin.dll")))
+            {
+                result.Add(version);
+            }
+        }
+
+        return result;
     }
 
     private static string ReadVersion(string bundlePath)

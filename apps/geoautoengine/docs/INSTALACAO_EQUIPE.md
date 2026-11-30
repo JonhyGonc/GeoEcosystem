@@ -1,6 +1,6 @@
 # Instalação do GeoAutoEngine na equipe
 
-Como instalar uma versão **já compilada** (por exemplo, a 3.2.0) no computador de outro desenhista, **sem compilar nada lá**.
+Como instalar uma versão **já compilada** (por exemplo, a 3.3.0) no computador de outro desenhista, **sem compilar nada lá**. Para a equipe, o mais fácil é o instalador `.exe` (opção B).
 
 ## Antes de tudo: o bundle serve para qual Civil 3D?
 
@@ -18,7 +18,7 @@ GeoAutoEngine.bundle\
 - O `PackageContents.xml` declara os três anos, mas **cada ano só funciona se a pasta `Contents\<ano>` existir e tiver sido compilada para ele**.
 - O `scripts\deploy.ps1 -Version 2026` compila **só** o ano pedido. Um bundle copiado da sua máquina **serve apenas para os anos que você compilou nela**.
 - A pasta `Contents\<ano>` de outro ano pode ter sobrado de uma build antiga, com versão velha. **Sempre confira a versão do ano que vai ser usado** (passo 3).
-- Para levar **os três anos de uma vez**, use o **instalador** (opção B). Ele exige que a máquina de build tenha as DLLs do AutoCAD 2024, 2025 e 2026.
+- O **instalador** (opção B) leva os anos compilados na máquina de build; por padrão, só o 2026.
 
 ## Opção A — copiar o bundle da sua máquina (mesmo ano do Civil 3D)
 
@@ -43,27 +43,32 @@ Copy-Item "X:\GeoAutoEngine.bundle" "$env:APPDATA\Autodesk\ApplicationPlugins\Ge
 Get-ChildItem "$env:APPDATA\Autodesk\ApplicationPlugins\GeoAutoEngine.bundle" -Recurse | Unblock-File
 (Get-Item "$env:APPDATA\Autodesk\ApplicationPlugins\GeoAutoEngine.bundle\Contents\2026\GeoAutoEngine.Plugin.dll").VersionInfo.FileVersion
 ```
-✅ Deve mostrar **`3.2.0.0`**. O `Unblock-File` evita que o Windows bloqueie DLLs vindas da rede ou de um `.zip`.
+✅ Deve mostrar **`3.3.0.0`**. O `Unblock-File` evita que o Windows bloqueie DLLs vindas da rede ou de um `.zip`.
 
 **4. Abra o Civil 3D** e digite `GEOAUTO3PING`. O plugin deve carregar. O texto ainda diz "3.0"; quem confirma a versão é o passo 3.
 
-## Opção B — instalador com os três anos
+## Opção B — instalador `.exe` (o mais fácil para a equipe)
 
-Na máquina de build (com as DLLs do AutoCAD 2024, 2025 e 2026; para o 2024 serve o ObjectARX em `C:\Autodesk\ObjectARX_for_AutoCAD_2024_Win_64bit_dlm\inc`), a partir da pasta `apps\geoautoengine` do clone do [GeoEcosystem](https://github.com/JonhyGonc/GeoEcosystem):
-```powershell
-cd GeoEcosystem\apps\geoautoengine
-.\scripts\build-release.ps1
-```
-O script roda os testes, compila os 3 hosts, recusa empacotar DLLs da Autodesk e gera:
-- `artifacts\release\installer\GeoAutoEngine3_Setup.exe`
-- `artifacts\release\installer\GeoAutoEngine3_Setup.exe.sha256.txt`
+Desde a 3.3.0 (30/11/2026), o instalador é gerado **só para o Civil 3D 2026** por padrão, o único homologado. Não precisa mais das DLLs do 2024 e do 2025.
 
-Esses dois arquivos podem ser anexados à Release `geoautoengine/v3.2.0` do GeoEcosystem no GitHub (as tags `vX.Y.Z` sem prefixo são do repositório antigo, arquivado).
+**1. Na sua máquina (com o Civil 3D 2026 e o clone do GeoEcosystem):**
+1. Feche o Civil 3D e atualize o clone (`git pull`) na branch da versão que vai distribuir. Depois do merge, é a `main`.
+2. Dê dois cliques em `apps\geoautoengine\Gerar instalador do GeoAutoEngine.cmd`. Ele roda os testes, compila e mostra `[OK] Instalador pronto`.
+3. A pasta `artifacts\release\installer` abre sozinha, com:
+   - `GeoAutoEngine3_Setup.exe`, o arquivo que vai para os colegas;
+   - `GeoAutoEngine3_Setup.exe.sha256.txt`, a assinatura para conferir que o arquivo não mudou.
 
-No computador do colega:
-1. faça o **backup do passo 2** da opção A (o instalador só guarda um backup temporário durante a instalação);
-2. feche o Civil 3D e rode o `GeoAutoEngine3_Setup.exe`;
-3. confira a versão como no **passo 3** da opção A.
+Para outros anos, rode no PowerShell `.\scripts\build-release.ps1 -Versions 2025,2026`, com as DLLs de cada AutoCAD instaladas.
+
+**2. Distribuir:** mande o `.exe` pela rede ou por pendrive. Se quiser deixar no GitHub, quem cria a Release (por exemplo, `geoautoengine/v3.3.0` no GeoEcosystem) e anexa o `.exe` é o dono do repositório. As tags `vX.Y.Z` sem prefixo são do repositório antigo, arquivado.
+
+**3. No computador do colega:**
+1. Feche o Civil 3D.
+2. Dê dois cliques no `GeoAutoEngine3_Setup.exe`. Se o Windows avisar sobre um programa desconhecido, escolha **Mais informações → Executar assim mesmo**.
+3. Deve aparecer "GeoAutoEngine 3.3.0 instalado com sucesso", com o Civil 3D atendido (2026).
+4. Abra o Civil 3D e digite `GEOAUTO3PING`. Para conferir que é a versão nova, digite `GEOAUTO3DEPTHSCAN` e depois `Esc`: o comando deve existir.
+
+O instalador recusa instalar quando o computador não tem o Civil 3D que o pacote traz (por exemplo, um `.exe` só de 2026 num PC com o 2025). A instalação anterior fica guardada só durante a instalação; se quiser um backup permanente, faça o **passo 2** da opção A antes. Para desinstalar, use **Configurações → Aplicativos → GeoAutoEngine 3**.
 
 ## Voltar à versão anterior (rollback)
 
