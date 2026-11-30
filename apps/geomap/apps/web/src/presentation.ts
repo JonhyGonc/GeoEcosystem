@@ -1,3 +1,5 @@
+import { summarizeDepthMeasurements } from './depthSummary'
+
 // Modo apresentação (pedido do usuário em 30/11/2026, para mostrar o protótipo ao cliente):
 // cabeçalho com a marca e o cliente, sem importação nem dados técnicos do CAD.
 // Liga com VITE_GEOMAP_PRESENTATION=true no .env.local ou com ?apresentacao na URL.
@@ -85,8 +87,9 @@ const HIDDEN_FIELDS = new Set([
 ])
 
 export function presentAttributes(
-  properties: Readonly<Record<string, unknown>>,
+  rawProperties: Readonly<Record<string, unknown>>,
 ): PresentedAttribute[] {
+  const properties = summarizeDepthMeasurements(rawProperties)
   const presented: PresentedAttribute[] = []
   for (const field of FRIENDLY_FIELDS) {
     const value = field.format(properties[field.name])

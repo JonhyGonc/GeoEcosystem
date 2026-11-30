@@ -1,5 +1,6 @@
 import type { SelectedNetworkFeature } from './map/networkLayer'
 import type { FeatureDetailsState } from './api/featureDetails'
+import { summarizeDepthMeasurements } from './depthSummary'
 import { presentFeature } from './presentation'
 
 interface SelectionSummaryProps {
@@ -156,7 +157,7 @@ function FeatureAttributes({
     )
   }
 
-  const properties = Object.entries(state.details.properties).sort(([left], [right]) =>
+  const properties = Object.entries(summarizeDepthMeasurements(state.details.properties)).sort(([left], [right]) =>
     left.localeCompare(right, 'pt-BR'),
   )
   return (
