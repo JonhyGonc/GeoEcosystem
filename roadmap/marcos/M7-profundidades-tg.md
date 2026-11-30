@@ -1,6 +1,6 @@
 # M7 — Profundidades das tubulações pelos pontos _TG (emergencial)
 
-- **Estado:** M7.1 e M7.2 homologados pelo usuário em 25/11/2026; aguardando o merge do PR #34.
+- **Estado:** M7.1 e M7.2 homologados pelo usuário em 25/11/2026; mesclados em 30/11/2026 (PR #34).
 - **Origem:** pedido emergencial do usuário em 17/11/2026. Tem prioridade sobre o M5 e sobre melhorias não relacionadas. O M6 (Civil 3D 2027, PR #33) e o conversor da ortofoto (PR #32) já estão prontos e não são interrompidos.
 - **Decisão:** [DEC-ECO-0005](../../decisoes/DEC-ECO-0005-profundidades-pontos-tg.md) (aprovada em 17/11/2026; limite de 10 m ainda proposto).
 - **Dono:** agente único (Emenda 2). Homologação no Civil 3D, conferência no mapa, merge e instalação: usuário.

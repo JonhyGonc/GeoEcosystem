@@ -24,6 +24,7 @@
 | 16/11/2026 | Biblioteca só para `net8.0` ("somente com a versão de 2026"); o host 2024 do GAE deixa de compilar | Usuário |
 | 16/11/2026 | M3.3 dividido em 3 PRs (a: mover sem mudar comportamento; b: correções; c: regras do servidor) | Agente |
 | 16/11/2026 | Instalação na equipe só quando o projeto inteiro estiver terminado (a equipe quase não usa o GAD) | Usuário |
+| 30/11/2026 | Adiantar o instalador `.exe` do **GeoAutoEngine** para os colegas (GAE 3.3.0, Civil 3D 2026; PR #35). O GAD segue fora | Usuário |
 
 ## Pontos em aberto
-- `scripts/build-release.ps1` ainda tenta os 3 hosts por padrão, e o instalador exige os 3. Enquanto isso não for ajustado, use `-Versions 2026` (bundle sem instalador, opção A de `docs/INSTALACAO_EQUIPE.md`).
+- Desde o PR #35, `scripts/build-release.ps1` gera o instalador só com os anos pedidos (padrão: 2026), e o instalador aceita pacotes de um ano só. Atalho: `apps/geoautoengine/Gerar instalador do GeoAutoEngine.cmd`.

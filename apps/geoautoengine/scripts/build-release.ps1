@@ -1,9 +1,11 @@
-param(
+﻿param(
     [ValidateSet("Release")]
     [string]$Configuration = "Release",
 
+    # Por padrão só o Civil 3D 2026, o único homologado (o host 2024 não compila mais). Para outros anos,
+    # passe -Versions com as DLLs do AutoCAD correspondente instaladas.
     [ValidateSet("2024", "2025", "2026")]
-    [string[]]$Versions = @("2024", "2025", "2026"),
+    [string[]]$Versions = @("2026"),
 
     [string]$AutoCAD2024Directory = "$env:ProgramFiles\Autodesk\AutoCAD 2024",
     [string]$AutoCAD2025Directory = "$env:ProgramFiles\Autodesk\AutoCAD 2025",
@@ -13,6 +15,14 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $dotnet = Join-Path $root ".dotnet\dotnet.exe"
+# O .NET portátil (.dotnet) não vem no clone do monorepo. Sem ele, usa o .NET instalado no Windows.
+if (-not (Test-Path -LiteralPath $dotnet -PathType Leaf)) {
+    $globalDotnet = Get-Command dotnet -ErrorAction SilentlyContinue
+    if ($globalDotnet) {
+        $dotnet = $globalDotnet.Source
+        Write-Output "Usando o .NET instalado no Windows: $dotnet"
+    }
+}
 $solution = Join-Path $root "GeoAutoEngine.sln"
 $pluginProject = Join-Path $root "src\GeoAutoEngine.Plugin\GeoAutoEngine.Plugin.csproj"
 $testProject = Join-Path $root "tests\GeoAutoEngine.Tests\GeoAutoEngine.Tests.csproj"
@@ -67,7 +77,24 @@ New-Item -ItemType Directory -Path $bundleRoot -Force | Out-Null
 
 & $dotnet restore $solution --nologo
 if ($LASTEXITCODE -ne 0) { throw "dotnet restore falhou: $LASTEXITCODE" }
-& $dotnet test $testProject --configuration $Configuration --no-restore --nologo --logger "console;verbosity=minimal"
+# Os testes EXTERNAL leem as pastas privadas "reference" e "GeoAutoEngine.Legacy", que ficam fora do Git
+# (README, "Testes que dependem de dados externos"). Sem elas, faz como a CI e pula só essa categoria.
+function Find-ExternalFolder([string]$name) {
+    $directory = Get-Item -LiteralPath $root
+    while ($directory) {
+        if (Test-Path -LiteralPath (Join-Path $directory.FullName $name) -PathType Container) { return $true }
+        $directory = $directory.Parent
+    }
+    return $false
+}
+$testArguments = @($testProject, "--configuration", $Configuration, "--no-restore", "--nologo", "--logger", "console;verbosity=minimal")
+if ((Find-ExternalFolder "reference") -and (Find-ExternalFolder "GeoAutoEngine.Legacy")) {
+    Write-Output "Pastas de dados externos encontradas: rodando todos os testes."
+} else {
+    Write-Output "Pastas 'reference'/'GeoAutoEngine.Legacy' nao encontradas: pulando os testes EXTERNAL, como a CI."
+    $testArguments += @("--filter", "Category!=EXTERNAL")
+}
+& $dotnet test @testArguments
 if ($LASTEXITCODE -ne 0) { throw "Testes C# falharam: $LASTEXITCODE" }
 
 foreach ($version in $Versions) {
@@ -84,29 +111,38 @@ foreach ($version in $Versions) {
     if ($LASTEXITCODE -ne 0) { throw "Build do host $version falhou: $LASTEXITCODE" }
 }
 
-if ($Versions.Count -ne 3) {
-    Write-Output "Build parcial concluído: $($Versions -join ', '). O instalador exige os três hosts."
-    exit 0
-}
-
-foreach ($version in @("2024", "2025", "2026")) {
+foreach ($version in $Versions) {
     $hostPath = Join-Path $bundleRoot "Contents\$version\GeoAutoEngine.Plugin.dll"
     if (-not (Test-Path -LiteralPath $hostPath -PathType Leaf)) {
         throw "Host $version ausente no bundle: $hostPath"
     }
 }
 
-$forbiddenNames = @("AcCoreMgd.dll", "AcDbMgd.dll", "AcMgd.dll", "AcWindows.dll", "AdWindows.dll", "AeccDbMgd.dll", "AecBaseMgd.dll")
+$forbiddenNames = @("AcCoreMgd.dll", "AcDbMgd.dll", "AcMgd.dll", "AcWindows.dll", "AdWindows.dll", "AeccDbMgd.dll", "AecBaseMgd.dll", "ManagedMapApi.dll")
 $forbidden = Get-ChildItem -LiteralPath $bundleRoot -Recurse -File |
     Where-Object { $_.Name -in $forbiddenNames }
 if ($forbidden) {
     throw "Assemblies Autodesk não podem ser distribuídas: $($forbidden.FullName -join ', ')"
 }
 
-[xml]$manifest = Get-Content -LiteralPath (Join-Path $bundleRoot "PackageContents.xml") -Raw
-$series = @($manifest.ApplicationPackage.Components.RuntimeRequirements | ForEach-Object { $_.SeriesMin })
-if (($series -join ',') -ne "R24.3,R25.0,R25.1") {
-    throw "RuntimeRequirements inválido: $($series -join ',')"
+# O manifesto do pacote só declara os anos que foram compilados: um ano declarado sem a pasta Contents\<ano>
+# faria o Civil 3D desse ano tentar carregar uma DLL que não existe.
+$seriesByVersion = @{ "2024" = "R24.3"; "2025" = "R25.0"; "2026" = "R25.1" }
+$manifestPath = Join-Path $bundleRoot "PackageContents.xml"
+$manifest = New-Object System.Xml.XmlDocument
+$manifest.PreserveWhitespace = $true
+$manifest.Load($manifestPath)
+foreach ($components in @($manifest.ApplicationPackage.SelectNodes("Components"))) {
+    $module = $components.SelectSingleNode("ComponentEntry")
+    if ($module -and $module.GetAttribute("ModuleName") -match '/Contents/(\d{4})/' -and $Matches[1] -notin $Versions) {
+        [void]$manifest.DocumentElement.RemoveChild($components)
+    }
+}
+$manifest.Save($manifestPath)
+$series = @($manifest.ApplicationPackage.SelectNodes("Components/RuntimeRequirements") | ForEach-Object { $_.GetAttribute("SeriesMin") })
+$expectedSeries = @($Versions | Sort-Object | ForEach-Object { $seriesByVersion[$_] })
+if (($series -join ',') -ne ($expectedSeries -join ',')) {
+    throw "RuntimeRequirements inválido: $($series -join ',') (esperado: $($expectedSeries -join ','))"
 }
 
 New-Item -ItemType Directory -Path $installerDirectory -Force | Out-Null
@@ -134,6 +170,7 @@ $hash = (Get-FileHash -LiteralPath $installerPath -Algorithm SHA256).Hash.ToLowe
 [IO.File]::WriteAllText("$installerPath.sha256.txt", "$hash  GeoAutoEngine3_Setup.exe`r`n", [Text.Encoding]::ASCII)
 Remove-Item -LiteralPath $stagingDirectory -Recurse -Force
 
+Write-Output "Civil 3D no pacote: $($Versions -join ', ')"
 Write-Output "Bundle: $bundleRoot"
 Write-Output "Instalador: $installerPath"
 Write-Output "SHA256: $hash"
