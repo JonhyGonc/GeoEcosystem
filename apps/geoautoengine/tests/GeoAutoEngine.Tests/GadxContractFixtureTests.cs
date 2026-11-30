@@ -129,6 +129,18 @@ public sealed class GadxContractFixtureTests
         Assert.Single(point.Anomalies);
         Assert.True(Assert.Single(point.Evidence).IsPrimary);
         Assert.Equal([3m, 6m, 9m], section.Occurrences[2].MeteragePoints);
+        Assert.Null(Assert.Single(point.Evidence).CaptureFile);
+    }
+
+    [Fact]
+    [Trait("Category", "FAST")]
+    public void InspectionPush12_ServerReadsTheCaptureFile()
+    {
+        var document = _serializer.Deserialize(Payload("inspection-push-1.2"));
+
+        var evidence = Assert.Single(Assert.Single(document.Sections).Occurrences[0].Evidence);
+        Assert.Equal(@"C:\GeoAutoDocs\Projetos\Projeto ficticio\capturas\capture_0e0c0000000040008000000000000032.png", evidence.CaptureFile);
+        Assert.True(evidence.IsPrimary);
     }
 
     [Theory]

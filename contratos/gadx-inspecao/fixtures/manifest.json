@@ -1,6 +1,6 @@
 {
   "contract": "GADX",
-  "specRevision": "1.1",
+  "specRevision": "1.2",
   "wireVersion": 1,
   "fixtures": [
     {
@@ -37,7 +37,13 @@
       "name": "inspection-push",
       "messageType": 3,
       "requestId": 1004,
-      "description": "Documento GeoAutoDocs.Inspection v1 com Point, Range, MultiPoint e EntireSection"
+      "description": "Documento GeoAutoDocs.Inspection v1 com Point, Range, MultiPoint e EntireSection (revisão 1.1, sem captureFile)"
+    },
+    {
+      "name": "inspection-push-1.2",
+      "messageType": 3,
+      "requestId": 1006,
+      "description": "Mesmo documento com captureFile na evidência (revisão 1.2, M5.2)"
     },
     {
       "name": "inspection-ack-success",

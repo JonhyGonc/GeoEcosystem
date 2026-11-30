@@ -45,8 +45,10 @@ public sealed class InspectionExchangeTests : IDisposable
         Assert.Equal([12m, 13m], exported.MeteragePoints);
         Assert.Equal(occurrence.EffectiveDescription, exported.EffectiveDescription);
         Assert.Equal("UpperAndLowerGenerators", Assert.Single(exported.Anomalies).Position);
-        Assert.Single(exported.Evidence);
-        Assert.DoesNotContain(Path.GetFullPath(_root), json, StringComparison.OrdinalIgnoreCase);
+        // GADX 1.2 (M5.2): o caminho da imagem vai junto, para o GAE levar a foto ao GeoMap; a imagem em si, não.
+        Assert.Equal(
+            Path.GetFullPath(Path.Combine(_root, "evidence-do-not-export.png")),
+            Assert.Single(exported.Evidence).CaptureFile);
         Assert.DoesNotContain("iVBOR", json, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -128,10 +130,24 @@ public sealed class InspectionExchangeTests : IDisposable
             var body = string.Concat(docx.MainDocumentPart!.Document.Body!.Descendants<Text>().Select(x => x.Text));
             Assert.Contains("Infiltração nas geratrizes superior e inferior a 12 e 13 metros do início da filmagem", body);
         }
-        var sidecar = serializer.Deserialize(await File.ReadAllTextAsync(sidecarPath));
+        var sidecarJson = await File.ReadAllTextAsync(sidecarPath);
+        var sidecar = serializer.Deserialize(sidecarJson);
         Assert.True(exchange.TryReadInspectionManifest(output, out var manifest, out var error), error);
         Assert.NotNull(manifest);
-        Assert.Equal(serializer.Serialize(sidecar), serializer.Serialize(manifest!));
+        // O .geoadocs.json leva o caminho da foto (M5.2); o manifesto dentro do .docx, que vai ao cliente, não.
+        Assert.NotNull(Assert.Single(Assert.Single(Assert.Single(sidecar.Sections).Occurrences).Evidence).CaptureFile);
+        Assert.Null(Assert.Single(Assert.Single(Assert.Single(manifest!.Sections).Occurrences).Evidence).CaptureFile);
+        Assert.Equal(serializer.Serialize(exchange.WithoutLocalPaths(sidecar)), serializer.Serialize(manifest));
+        using (var docx = WordprocessingDocument.Open(output, false))
+        {
+            var customXml = string.Concat(docx.MainDocumentPart!.CustomXmlParts.Select(part =>
+            {
+                using var reader = new StreamReader(part.GetStream());
+                return reader.ReadToEnd();
+            }));
+            Assert.DoesNotContain("captureFile", customXml, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Path.GetFullPath(_root), customXml, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [Fact]

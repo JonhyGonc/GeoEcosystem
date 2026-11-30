@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace GeoEcosystem.Contracts.Inspection;
 
 public static class InspectionExchangeSchema
@@ -117,4 +119,12 @@ public sealed class InspectionExchangeEvidence
     public string? Caption { get; set; }
     public bool IsPrimary { get; set; }
     public int Order { get; set; }
+
+    /// <summary>
+    /// GADX 1.2 (M5.2, DEC-ECO-0004): caminho completo da imagem da evidência no PC de quem enviou.
+    /// Opcional: ausente em documentos 1.1 e nunca gravado quando nulo, para o documento 1.1 continuar igual
+    /// byte a byte. O GAD não o grava no manifesto dentro do .docx (decisão do usuário, 30/11/2026).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CaptureFile { get; set; }
 }

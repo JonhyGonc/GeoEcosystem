@@ -1,4 +1,4 @@
-# Fixtures de referência do GADX 1.1 (M3.2)
+# Fixtures de referência do GADX 1.2 (M3.2; revisão 1.2 no M5.2)
 
 Exemplos de cada mensagem do protocolo, usados pelos testes do GeoAutoEngine e do GeoAutoDocs. As duas aplicações leem **os mesmos arquivos**: se um lado deixar de entender uma mensagem, a CI dele falha. Especificação: [`../SPEC.md`](../SPEC.md).
 
@@ -19,7 +19,8 @@ Todos os dados são **fictícios** (GUIDs `0e0c0000-…`).
 | `hello-1.1-sem-correcoes` | 1 | cliente 1.1 com `capabilities: []` (regra S1) |
 | `hello-ack-1.0` | 2 | servidor 1.0, sem `capabilities` |
 | `hello-ack-1.1` | 2 | servidor 1.1 com `capabilities: ["corrections"]` |
-| `inspection-push` | 3 | documento v1 com ocorrências `Point` (com anomalia e evidência), `Range`, `MultiPoint` e `EntireSection` |
+| `inspection-push` | 3 | documento v1 com ocorrências `Point` (com anomalia e evidência), `Range`, `MultiPoint` e `EntireSection`; revisão 1.1, sem `captureFile` |
+| `inspection-push-1.2` | 3 | o mesmo documento com `captureFile` na evidência (revisão 1.2, M5.2) |
 | `inspection-ack-success` | 4 | inspeção aceita |
 | `error-incompatible-version` | 5 | handshake recusado |
 | `correction-push` | 6 | correções em estado completo para `Point`, `Range` e `MultiPoint`; o `MultiPoint` traz 2 pontos para uma ocorrência com 3 (inválido de propósito) |

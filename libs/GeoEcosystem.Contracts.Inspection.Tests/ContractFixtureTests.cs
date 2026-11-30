@@ -128,6 +128,26 @@ public sealed class ContractFixtureTests
         JsonAssert.Equivalent(Payload("inspection-push"), InspectionPipeProtocol.SerializePayload(document));
     }
 
+    [Fact]
+    public void InspectionPush12_CarriesTheCaptureFileAndRoundTripsExactly()
+    {
+        var document = InspectionPipeProtocol.DeserializePayload<InspectionExchangeDocument>(Payload("inspection-push-1.2"));
+
+        InspectionExchangeValidator.Validate(document);
+        var evidence = Assert.Single(Assert.Single(document.Sections).Occurrences[0].Evidence);
+        Assert.Equal(@"C:\GeoAutoDocs\Projetos\Projeto ficticio\capturas\capture_0e0c0000000040008000000000000032.png", evidence.CaptureFile);
+        JsonAssert.Equivalent(Payload("inspection-push-1.2"), InspectionPipeProtocol.SerializePayload(document));
+    }
+
+    [Fact]
+    public void InspectionPush11_HasNoCaptureFileAndDoesNotWriteIt()
+    {
+        var document = InspectionPipeProtocol.DeserializePayload<InspectionExchangeDocument>(Payload("inspection-push"));
+
+        Assert.Null(Assert.Single(Assert.Single(document.Sections).Occurrences[0].Evidence).CaptureFile);
+        Assert.DoesNotContain("captureFile", System.Text.Encoding.UTF8.GetString(InspectionPipeProtocol.SerializePayload(document)));
+    }
+
     private static byte[] Payload(string name) => FixtureFiles.Payload(name);
 
     private static string FramePath(string name) => FixtureFiles.FramePath(name);

@@ -129,6 +129,16 @@ public sealed class GadxContractFixtureTests
     }
 
     [Fact]
+    public void InspectionPush12_WithCaptureFile_IsWhatTheClientProduces()
+    {
+        var document = _serializer.Deserialize(Encoding.UTF8.GetString(Payload("inspection-push-1.2")));
+
+        var evidence = Assert.Single(Assert.Single(document.Sections).Occurrences[0].Evidence);
+        Assert.Equal(@"C:\GeoAutoDocs\Projetos\Projeto ficticio\capturas\capture_0e0c0000000040008000000000000032.png", evidence.CaptureFile);
+        AssertJsonEquivalent(Payload("inspection-push-1.2"), Encoding.UTF8.GetBytes(_serializer.Serialize(document)));
+    }
+
+    [Fact]
     public void InspectionAckAndError_AreReadByTheClient()
     {
         var ack = InspectionPipeProtocol.DeserializePayload<InspectionAcknowledgement>(Payload("inspection-ack-success"));
