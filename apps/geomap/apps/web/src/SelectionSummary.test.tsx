@@ -161,4 +161,42 @@ describe('SelectionSummary', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
     expect(onClear).toHaveBeenCalledOnce()
   })
+  it('summarizes the old depth measurement list instead of showing its JSON', () => {
+    render(
+      <SelectionSummary
+        selection={selection}
+        detailsState={{
+          kind: 'ready',
+          details: {
+            projectId: '60000000-0000-4000-8000-000000000001',
+            id: selection.featureId,
+            networkId: selection.networkId,
+            networkName: selection.networkName,
+            networkType: selection.networkType,
+            sourceId: null,
+            sourceLayer: null,
+            sourceType: 'Polyline',
+            createdAt: '2026-09-08T12:00:00Z',
+            properties: {
+              medicoesProfundidade: [
+                { ponto: '43', valorM: 0.56, distanciaInicioM: 19.055 },
+                { ponto: '57', valorM: 0.52, distanciaInicioM: 95.627 },
+              ],
+            },
+          },
+        }}
+        presentation
+        onClear={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    )
+
+    const panel = screen.getByLabelText('Elemento selecionado')
+    expect(screen.getByText('Profundidade média')).toBeInTheDocument()
+    expect(screen.getByText('0,54 m')).toBeInTheDocument()
+    expect(screen.getByText('0,56 m')).toBeInTheDocument()
+    expect(screen.getByText('0,52 m')).toBeInTheDocument()
+    expect(panel).not.toHaveTextContent('medicoesProfundidade')
+    expect(panel).not.toHaveTextContent('VERTICE')
+  })
 })
