@@ -1,6 +1,6 @@
 # Contrato de importação GeoMap
 
-Status: contrato GeoMap v0.1 definido pela Issue #14; v0.2 adiciona a cor da layer (Issue #52); v0.3 adiciona pontos para blocos do CAD (Issue #49).
+Status: contrato GeoMap v0.1 definido pela Issue #14; v0.2 adiciona a cor da layer (Issue #52); v0.3 adiciona pontos para blocos do CAD (Issue #49). Transporte `.geomap.zip` (pacote com fotos) especificado no M5.4 (30/11–01/12/2026, DEC-ECO-0004); o GeoMap passa a aceitá-lo no M5.5.
 
 ## Objetivo
 
@@ -103,6 +103,39 @@ Para grandes volumes, a mesma versão lógica usa NDJSON UTF-8 com extensão `.g
 5. a ordem das feições define a identidade das feições que não possuem `sourceId`.
 
 O exemplo `valid-stream.geomap.ndjson` demonstra os dois tipos geométricos. Os dois transportes preservam os mesmos campos, validações, códigos de erro, IDs determinísticos e semântica de snapshot.
+
+## Pacote `.geomap.zip` (M5.4; aceito pelo GeoMap a partir do M5.5)
+
+Terceiro transporte, opcional, criado para as anomalias da vídeo-inspeção com foto ([DEC-ECO-0004](../../../decisoes/DEC-ECO-0004-anomalias-no-mapa.md)). O JSON de dentro segue o contrato **0.3** sem nenhuma mudança: o pacote só acrescenta as imagens. Os `.geomap.json` e `.geomap.ndjson` continuam iguais.
+
+**Arquivo:** um ZIP comum (entradas guardadas ou comprimidas com deflate), com extensão `.geomap.zip`.
+
+**Conteúdo:**
+- **exatamente um** documento `*.geomap.json` na raiz (o produtor oficial grava `anomalias.geomap.json`), com `contractVersion` `0.3`. NDJSON não vale dentro do pacote;
+- a pasta `imagens/` (opcional), só com arquivos `.png`, `.jpg` ou `.jpeg`. O produtor nomeia cada foto pelo código da captura, sem hífens (`imagens/<captureId>.png`);
+- nada além disso. Qualquer outra entrada, inclusive subpasta dentro de `imagens/`, invalida o pacote.
+
+**Referência às fotos:** a propriedade `foto` de uma feição guarda o caminho da imagem **dentro do pacote** (ex.: `imagens/0e0c….png`). Toda `foto` precisa apontar para uma entrada que existe no pacote. Uma imagem que nenhuma feição usa é aceita e ignorada.
+
+**Segurança dos nomes:** os nomes das entradas usam `/`. Um nome com `\`, com `..`, começando com `/` ou com letra de unidade (`C:`) invalida o pacote, para nenhum arquivo ser gravado fora da pasta de destino.
+
+**Limites:**
+| Item | Limite |
+|---|---:|
+| pacote | 500 MiB |
+| imagem | 20 MiB |
+| imagens por pacote | 10.000 |
+| documento JSON | o mesmo do `.geomap.json` (50 MiB) |
+
+**Persistência:**
+- a importação do JSON segue as mesmas regras do `.geomap.json`, como snapshot da rede;
+- as imagens ficam numa pasta própria do GeoMap, fora do Git e do banco. Os códigos de erro e o lugar das fotos ficam definidos no M5.5.
+
+**Rede de anomalias do GeoAutoEngine** (comando do M5.4; detalhes em `apps/geoautoengine/docs/GEOMAP_EXPORT.md`):
+- `network.type` é `inspection-anomalies` e `network.externalId` é `gae-inspecao-<reportId>`;
+- cada feição é uma ocorrência (`sourceType` `InspectionOccurrence`, `sourceId` = `occurrenceId` do GeoAutoDocs);
+- a geometria é `Point`, `LineString` ou `MultiPoint`;
+- exemplo validado na CI: `contracts/geomap/0.3/examples/valid-geoautoengine-anomalies.geomap.json`.
 
 ## CRS, unidades e dimensionalidade
 

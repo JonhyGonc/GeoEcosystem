@@ -1,0 +1,156 @@
+{
+  "contractVersion": "0.3",
+  "sourceSystem": "GeoAutoEngine",
+  "sourceCrs": "EPSG:31982",
+  "units": "metre",
+  "project": {
+    "externalId": "projeto-exemplo",
+    "name": "Projeto exemplo"
+  },
+  "network": {
+    "externalId": "gae-inspecao-0e0c0000-0000-4000-8000-0000000000a1",
+    "name": "RL-EXEMPLO-001 (anomalias)",
+    "type": "inspection-anomalies"
+  },
+  "exportedAt": "2026-12-01T12:00:00.000Z",
+  "features": [
+    {
+      "sourceId": "0e0c0000-0000-4000-8000-000000000011",
+      "sourceType": "InspectionOccurrence",
+      "sourceLayer": "GF-Rede Esgoto",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          688112.5,
+          7086400
+        ]
+      },
+      "properties": {
+        "relatorio": "RL-EXEMPLO-001",
+        "local": "Rua Exemplo",
+        "trecho": "Trecho 01",
+        "diametroMm": 600,
+        "descricao": "Fissura a 12,5 metros do inicio da filmagem (grave).",
+        "anomalias": [
+          "Fissura"
+        ],
+        "localizacao": "Ponto",
+        "metragemM": 12.5,
+        "grave": true,
+        "gravacaoInterrompida": false,
+        "tempoVideo": "00:01:10",
+        "featureId": "11111111-2222-4333-8444-555555555555",
+        "foto": "imagens/0e0c00000000400080000000000000c1.png"
+      }
+    },
+    {
+      "sourceId": "0e0c0000-0000-4000-8000-000000000012",
+      "sourceType": "InspectionOccurrence",
+      "sourceLayer": "GF-Rede Esgoto",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            688120,
+            7086400
+          ],
+          [
+            688120,
+            7086410
+          ]
+        ]
+      },
+      "properties": {
+        "relatorio": "RL-EXEMPLO-001",
+        "local": "Rua Exemplo",
+        "trecho": "Trecho 01",
+        "diametroMm": 600,
+        "descricao": "Deslocamento das juntas entre 20 e 30 metros do inicio da filmagem.",
+        "anomalias": [
+          "Deslocamento das juntas"
+        ],
+        "localizacao": "Intervalo",
+        "metragemM": 20,
+        "metragemFinalM": 30,
+        "grave": false,
+        "gravacaoInterrompida": false,
+        "featureId": "11111111-2222-4333-8444-555555555555"
+      }
+    },
+    {
+      "sourceId": "0e0c0000-0000-4000-8000-000000000013",
+      "sourceType": "InspectionOccurrence",
+      "sourceLayer": "GF-Rede Esgoto",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            688100,
+            7086400
+          ],
+          [
+            688120,
+            7086400
+          ],
+          [
+            688120,
+            7086420
+          ]
+        ]
+      },
+      "properties": {
+        "relatorio": "RL-EXEMPLO-001",
+        "local": "Rua Exemplo",
+        "trecho": "Trecho 01",
+        "diametroMm": 600,
+        "descricao": "Acumulo de sedimentos em todo trecho filmado.",
+        "anomalias": [
+          "Acumulo de sedimentos"
+        ],
+        "localizacao": "Trecho inteiro",
+        "metragemM": 0,
+        "metragemFinalM": 40,
+        "grave": false,
+        "gravacaoInterrompida": false,
+        "featureId": "11111111-2222-4333-8444-555555555555"
+      }
+    },
+    {
+      "sourceId": "0e0c0000-0000-4000-8000-000000000014",
+      "sourceType": "InspectionOccurrence",
+      "sourceLayer": "GF-Rede Esgoto",
+      "geometry": {
+        "type": "MultiPoint",
+        "coordinates": [
+          [
+            688105,
+            7086400
+          ],
+          [
+            688120,
+            7086420
+          ]
+        ]
+      },
+      "properties": {
+        "relatorio": "RL-EXEMPLO-001",
+        "local": "Rua Exemplo",
+        "trecho": "Trecho 01",
+        "diametroMm": 600,
+        "descricao": "Contribuicao a 5 e a 45 metros do inicio da filmagem, interrompendo a gravacao.",
+        "anomalias": [
+          "Contribuicao"
+        ],
+        "localizacao": "Vários pontos",
+        "metragensM": [
+          5,
+          40
+        ],
+        "ajustadoNaPonta": true,
+        "grave": false,
+        "gravacaoInterrompida": true,
+        "featureId": "11111111-2222-4333-8444-555555555555"
+      }
+    }
+  ]
+}

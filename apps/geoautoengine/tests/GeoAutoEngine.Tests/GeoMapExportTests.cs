@@ -162,6 +162,7 @@ public sealed class GeoMapExportTests
     [InlineData("curve-export.geomap.json", "0.1", "valid-geoautoengine-curves.geomap.json")]
     [InlineData("layer-attributes-export.geomap.json", "0.3", "valid-geoautoengine-attributes.geomap.json")]
     [InlineData("depths-export.geomap.json", "0.2", "valid-geoautoengine-depths.geomap.json")]
+    [InlineData("inspection-anomalies.geomap.json", "0.3", "valid-geoautoengine-anomalies.geomap.json")]
     [Trait("Category", "FAST")]
     public void Samples_AreIdenticalToTheExamplesValidatedByGeoMap(string sample, string version, string example)
     {
