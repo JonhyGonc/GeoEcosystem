@@ -122,6 +122,37 @@ Decisão proposta: [DEC-ECO-0005](../../../decisoes/DEC-ECO-0005-profundidades-p
 - O resumo mostra quantas peças há de cada tipo e os nomes fora da lista. Com confirmação, o tipo é gravado na tabela Object Data `GEO_PECA` (`TIPO`, `ORIGEM`), visível na paleta Propriedades. Corrigir o `TIPO` à mão o torna `MANUAL`; `RECALCULAR` em `ORIGEM` volta ao automático.
 - `GEOAUTO3GEOMAPEXPORT` leva `tipoPeca` nos blocos: o gravado no desenho, senão o da lista.
 
+## Pacote de anomalias da vídeo-inspeção (M5.4, em construção)
+
+Gera um `.geomap.zip` com as ocorrências de um relatório do GeoAutoDocs sobre os tubos associados no desenho, e com a foto principal de cada uma. O transporte está no `IMPORT_CONTRACT.md` do GeoMap, e a decisão na DEC-ECO-0004.
+
+- **Montagem:** `InspectionMapPackageBuilder`, com a posição calculada por `InspectionMapPositioner` (M5.3), e `InspectionMapPackageWriter`. O comando do Civil 3D que lê o desenho vem na segunda parte do M5.4.
+- **Rede:** `<código do relatório> (anomalias)`, com tipo `inspection-anomalies` e `externalId` `gae-inspecao-<reportId>`. Fica no mesmo projeto do mapa: o projeto e o CRS são os mesmos informados no `GEOAUTO3GEOMAPEXPORT`.
+- **Feição:** uma por ocorrência, com `sourceId` = `occurrenceId`, para a reimportação atualizar sem duplicar. `sourceLayer` é a layer do tubo.
+- **Propriedades**, nesta ordem, só quando há valor:
+
+| Propriedade | Conteúdo |
+|---|---|
+| `relatorio`, `local`, `trecho` | código do relatório, local e nome do trecho no GAD |
+| `diametroMm` | diâmetro do trecho no GAD |
+| `descricao` | descrição efetiva (com as correções feitas no desenho) |
+| `anomalias` | lista das anomalias; o texto próprio quando há (ex.: "Outro" → texto digitado) |
+| `localizacao` | Ponto, Intervalo, Vários pontos, A partir de ou Trecho inteiro |
+| `metragemM` / `metragemFinalM` / `metragensM` | metragens usadas, em metros desde o início da filmagem (3 casas) |
+| `ajustadoNaPonta` | `true` quando alguma metragem passava do tubo e foi para a ponta |
+| `grave`, `gravacaoInterrompida` | da ocorrência |
+| `tempoVideo` | instante do vídeo (`hh:mm:ss`) |
+| `featureId` | código próprio do tubo (`FEATURE_ID`), a ponte para o tubo no mapa |
+| `foto` | caminho da foto **dentro do pacote** (`imagens/<captureId>.png`) |
+
+- **O que vira aviso e não cancela o pacote:**
+  - trecho sem tubo associado (as ocorrências dele ficam fora);
+  - ocorrência sem posição;
+  - metragem além do tubo;
+  - foto que não existe mais;
+  - evidência sem `captureFile` (GAD anterior à 1.2.0).
+- **Foto:** é a evidência principal (`isPrimary`) ou, se não houver, a primeira. A mesma captura usada em duas ocorrências entra uma vez só no pacote.
+
 ## Política geométrica
 
 Polylines abertas são exportadas como `LineString` com os vértices na ordem original. Em Polylines fechadas, a primeira posição é repetida no final para representar o fechamento. A coordenada Z não faz parte do contrato v0.1; a propriedade `projectedTo2D` registra quando os pontos CAD possuíam elevação diferente de zero, e `cadElevation` preserva a elevação original como metadado.
