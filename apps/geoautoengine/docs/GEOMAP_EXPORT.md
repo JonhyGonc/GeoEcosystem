@@ -122,11 +122,17 @@ Decisão proposta: [DEC-ECO-0005](../../../decisoes/DEC-ECO-0005-profundidades-p
 - O resumo mostra quantas peças há de cada tipo e os nomes fora da lista. Com confirmação, o tipo é gravado na tabela Object Data `GEO_PECA` (`TIPO`, `ORIGEM`), visível na paleta Propriedades. Corrigir o `TIPO` à mão o torna `MANUAL`; `RECALCULAR` em `ORIGEM` volta ao automático.
 - `GEOAUTO3GEOMAPEXPORT` leva `tipoPeca` nos blocos: o gravado no desenho, senão o da lista.
 
-## Pacote de anomalias da vídeo-inspeção (M5.4, em construção)
+## Pacote de anomalias da vídeo-inspeção (M5.4)
 
 Gera um `.geomap.zip` com as ocorrências de um relatório do GeoAutoDocs sobre os tubos associados no desenho, e com a foto principal de cada uma. O transporte está no `IMPORT_CONTRACT.md` do GeoMap, e a decisão na DEC-ECO-0004.
 
-- **Montagem:** `InspectionMapPackageBuilder`, com a posição calculada por `InspectionMapPositioner` (M5.3), e `InspectionMapPackageWriter`. O comando do Civil 3D que lê o desenho vem na segunda parte do M5.4.
+- **Comando:** `GEOAUTO3VIMAPEXPORT`, com a inspeção recebida do GAD na sessão atual do Civil 3D e os trechos associados aos tubos.
+  1. Lê a associação de cada trecho, gravada no desenho, e o tubo dela (Polyline). Os arcos viram trechos retos, como na exportação das redes.
+  2. Pergunta o projeto, o nome, o CRS e a unidade, como o `GEOAUTO3GEOMAPEXPORT`. Use as mesmas respostas, para a rede de anomalias cair no mesmo projeto.
+  3. Monta e confere o pacote, pergunta onde gravar e grava o `.geomap.zip`. Os avisos aparecem na linha de comando (até 25) e todos vão para o log.
+  4. Tubo associado sem código próprio recebe um, como na exportação das redes. Nesse caso é preciso salvar o DWG e exportar as redes de novo.
+- **Até o M5.5**, o GeoMap ainda não abre o `.zip`. Para conferir as posições, extraia o `anomalias.geomap.json` do pacote e importe-o pelo botão **Importar**: as anomalias aparecem, sem a foto.
+- **Montagem:** `InspectionMapPackageBuilder`, com a posição calculada por `InspectionMapPositioner` (M5.3), e `InspectionMapPackageWriter`. A camada Application é testada na CI; o comando, no roteiro do PC do usuário.
 - **Rede:** `<código do relatório> (anomalias)`, com tipo `inspection-anomalies` e `externalId` `gae-inspecao-<reportId>`. Fica no mesmo projeto do mapa: o projeto e o CRS são os mesmos informados no `GEOAUTO3GEOMAPEXPORT`.
 - **Feição:** uma por ocorrência, com `sourceId` = `occurrenceId`, para a reimportação atualizar sem duplicar. `sourceLayer` é a layer do tubo.
 - **Propriedades**, nesta ordem, só quando há valor:
