@@ -31,6 +31,12 @@
    - Intervalo (`Range`) → `LineString` com o pedaço do tubo entre as duas metragens.
    - Vários pontos (`MultiPoint`) → `MultiPoint`.
    - Metragem além do comprimento do tubo é ajustada para a ponta e marcada nas propriedades, sem cancelar.
+   - **Complementos (usuário, 30/11/2026, M5.3):**
+     - ocorrência no trecho inteiro (`EntireSection`) → `LineString` com o tubo inteiro, na ordem da filmagem;
+     - a posição é calculada sobre a linha já com os arcos trocados por trechos retos, a mesma que vai para o GeoMap;
+     - até 1 cm além da ponta não é marcado, porque cobre a diferença entre o arco e os trechos retos;
+     - em desenho em pés, a metragem do GAD (em metros) é convertida;
+     - um intervalo que fica sem comprimento depois do ajuste aparece como ponto.
 2. **Entrega:** o GAE gera um **pacote `.zip`** por relatório:
    - um `.geomap.json` (contrato 0.3) com uma rede `<relatório> (anomalias)`, no mesmo projeto do mapa;
    - a pasta `imagens/` com as capturas, nomeadas pelo `captureId`.
