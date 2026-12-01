@@ -1,4 +1,4 @@
-"""Gera as fixtures de referência do GADX 1.1 (M3.2).
+"""Gera as fixtures de referência do GADX 1.2 (M3.2; revisão 1.2 no M5.2).
 
 Uso, a partir da raiz do monorepo:
 
@@ -36,6 +36,7 @@ OCC_ENTIRE = "0e0c0000-0000-4000-8000-000000000014"
 ANOMALY_TYPE_ID = "0e0c0000-0000-4000-8000-000000000021"
 EVIDENCE_ID = "0e0c0000-0000-4000-8000-000000000031"
 CAPTURE_ID = "0e0c0000-0000-4000-8000-000000000032"
+CAPTURE_FILE = "C:\\GeoAutoDocs\\Projetos\\Projeto ficticio\\capturas\\capture_0e0c0000000040008000000000000032.png"
 
 
 def hello(capabilities: list[str] | None) -> dict:
@@ -88,7 +89,7 @@ def occurrence(occurrence_id: str, order: int, mode: str, meterage, end_meterage
     }
 
 
-def inspection_document() -> dict:
+def inspection_document(capture_file: str | None = None) -> dict:
     anomaly = {
         "anomalyTypeId": ANOMALY_TYPE_ID,
         "name": "Trinca",
@@ -113,6 +114,8 @@ def inspection_document() -> dict:
         "isPrimary": True,
         "order": 0,
     }
+    if capture_file is not None:
+        evidence["captureFile"] = capture_file  # GADX 1.2 (M5.2): opcional
     return {
         "schema": "GeoAutoDocs.Inspection",
         "schemaVersion": 1,
@@ -217,7 +220,9 @@ FIXTURES_SPEC = [
     ("hello-ack-1.0", HELLO_ACK, 1001, hello_ack(None), "HelloAck de servidor 1.0 (GAE 3.2.0)"),
     ("hello-ack-1.1", HELLO_ACK, 1002, hello_ack(["corrections"]), "HelloAck de servidor 1.1 que oferece correções"),
     ("inspection-push", INSPECTION_PUSH, 1004, inspection_document(),
-     "Documento GeoAutoDocs.Inspection v1 com Point, Range, MultiPoint e EntireSection"),
+     "Documento GeoAutoDocs.Inspection v1 com Point, Range, MultiPoint e EntireSection (revisão 1.1, sem captureFile)"),
+    ("inspection-push-1.2", INSPECTION_PUSH, 1006, inspection_document(CAPTURE_FILE),
+     "Mesmo documento com captureFile na evidência (revisão 1.2, M5.2)"),
     ("inspection-ack-success", INSPECTION_ACK, 1004,
      {"accepted": True, "status": "Success", "message": "Inspeção recebida e validada pelo GeoAutoEngine."},
      "InspectionAck de sucesso"),
@@ -255,7 +260,7 @@ def main() -> None:
         })
     (FIXTURES / "manifest.json").write_bytes(encode({
         "contract": "GADX",
-        "specRevision": "1.1",
+        "specRevision": "1.2",
         "wireVersion": WIRE_VERSION,
         "fixtures": manifest,
     }))

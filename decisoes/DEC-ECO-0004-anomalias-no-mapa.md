@@ -39,6 +39,7 @@
 3. **De onde vêm as fotos:** o GADX ganha, numa nova revisão da especificação (1.2), o campo **opcional** `captureFile` em `evidence`, com o caminho da imagem no PC.
    - O número de versão do GADX no fio continua `1`, e um GAD antigo, sem o campo, continua funcionando: o pacote sai sem a foto daquela evidência, com aviso.
    - Vale a regra de compatibilidade da DEC-ECO-0002.
+   - **Complemento (usuário, 30/11/2026, M5.2):** o campo vai no `InspectionPush` e no `*.geoadocs.json`, e **nunca** no manifesto gravado dentro do `.docx`. O relatório é entregue ao cliente e não pode levar os caminhos das pastas do PC.
 4. **Identidade:**
    - o `sourceId` da anomalia é o `occurrenceId` do GAD, de modo que reimportar o pacote atualiza, sem duplicar;
    - a propriedade `featureId` guarda o `FEATURE_ID` da Polyline do tubo, lido na exportação pelo handle da associação. Ela é a ponte para o tubo no mapa, mesmo depois de MOVE, reexportação ou BREAK;

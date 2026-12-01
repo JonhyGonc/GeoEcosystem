@@ -1,6 +1,6 @@
-# GADX 1.1 + GeoAutoDocs.Inspection v1 — especificação **normativa**
+# GADX 1.2 + GeoAutoDocs.Inspection v1 — especificação **normativa**
 
-> **Estado:** normativa, em vigor desde 16/11/2026 (PR #13, [`DEC-ECO-0002`](../../decisoes/DEC-ECO-0002-versionamento-gadx.md)). Implementação da seção 7 (`capabilities`): **servidor** (GAE) desde o M3.3c, por `InspectionCapabilities.ClientAcceptsCorrections`/`ServerCapabilitiesFor` da biblioteca `libs/GeoEcosystem.Contracts.Inspection`; **cliente** (GAD) desde o M3.4 (`NamedPipeInspectionTransport.CreateHello`). O resto descreve o que o código já fazia em `main@85be834`. Fixtures de referência: [`fixtures/`](fixtures/README.md) (M3.2).
+> **Estado:** normativa, em vigor desde 16/11/2026 (PR #13, [`DEC-ECO-0002`](../../decisoes/DEC-ECO-0002-versionamento-gadx.md)). Implementação da seção 7 (`capabilities`): **servidor** (GAE) desde o M3.3c, por `InspectionCapabilities.ClientAcceptsCorrections`/`ServerCapabilitiesFor` da biblioteca `libs/GeoEcosystem.Contracts.Inspection`; **cliente** (GAD) desde o M3.4 (`NamedPipeInspectionTransport.CreateHello`). O resto descreve o que o código já fazia em `main@85be834`. Fixtures de referência: [`fixtures/`](fixtures/README.md) (M3.2). Revisão 1.2 (M5.2, 30/11/2026, [`DEC-ECO-0004`](../../decisoes/DEC-ECO-0004-anomalias-no-mapa.md)): campo opcional `captureFile` na evidência (§8.1).
 >
 > As palavras **DEVE**, **NÃO DEVE** e **PODE** são obrigatórias no sentido usual de especificação. Onde o texto diz "hoje", é uma observação sobre o código, não uma regra.
 
@@ -19,10 +19,10 @@ Contratos cobertos (ver [`REGISTRO.md`](../REGISTRO.md)): **CT-02** (protocolo G
 | Nome | Onde aparece | Valor |
 |---|---|---|
 | Versão no fio do GADX | cabeçalho (offset 4) e campo `protocolVersion` de `Hello`/`HelloAck` | **`1`**, sem mudança |
-| Revisão da especificação | só neste documento | **1.1** |
+| Revisão da especificação | só neste documento | **1.2** |
 | Versão do documento de inspeção | `schemaVersion` do documento e `inspectionSchemaVersion` do `Hello`/`HelloAck` | **`1`**, sem mudança |
 
-A revisão 1.1 é **aditiva**: só acrescenta campos opcionais. Ela **não** muda o número no fio, porque o GeoAutoEngine 3.2.0 recusa qualquer valor diferente de `1` com `IncompatibleVersion`. O que distingue um lado 1.1 de um lado 1.0 é a presença do campo `capabilities` (seção 7).
+As revisões 1.1 e 1.2 são **aditivas**: só acrescentam campos opcionais. Ela **não** muda o número no fio, porque o GeoAutoEngine 3.2.0 recusa qualquer valor diferente de `1` com `IncompatibleVersion`. O que distingue um lado 1.1 de um lado 1.0 é a presença do campo `capabilities` (seção 7).
 
 Regras de evolução:
 1. Um campo novo e opcional num payload JSON **não** muda a versão no fio. Quem lê **DEVE** ignorar campos que não conhece. Hoje os dois lados já fazem isso, porque usam `System.Text.Json` sem `UnmappedMemberHandling.Disallow`.
@@ -144,7 +144,7 @@ InspectionExchangeDocument
                                                dimension?, condition, infiltrationCondition,
                                                estimatedPercentage?, notes?, customText?, order } ],
                                  evidence  [ { evidenceId, type, captureId?, videoReferenceId?, videoTimestamp?,
-                                               caption?, isPrimary, order } ] } ] } ]
+                                               caption?, isPrimary, order, captureFile? } ] } ] } ]
 ```
 
 **Validação obrigatória** (hoje igual nos dois `InspectionExchangeSerializer.Validate`). Quem lê **DEVE** recusar o documento quando:
@@ -166,6 +166,18 @@ O GAE faz verificações adicionais de integridade de trecho e de ocorrência (`
 O enum do GAD tem os aliases `SpecificMeterage` (= `Point`) e `Interval` (= `Range`). Desde o M3.4, o GAD escreve o nome por um mapeamento explícito (`OccurrenceLocationModeWire.ToWireName`), coberto por teste.
 
 Os IDs são GUIDs gerados pelo GAD. O documento **não** tem coordenadas, CRS nem handle CAD.
+
+### 8.1 `captureFile` (novo na 1.2)
+| Campo | Tipo | Obrigatório | Significado |
+|---|---|---|---|
+| `captureFile` | texto | **não** | caminho completo da imagem da evidência (captura do vídeo ou imagem externa) no PC de quem enviou |
+
+- **Para que serve:** o GAE usa a imagem para levar a foto da ocorrência ao GeoMap, no pacote do M5.4 (DEC-ECO-0004, item 3).
+- **Produtor (GAD 1.2+):** **DEVE** escrever o caminho completo quando a evidência tem imagem, e **NÃO DEVE** escrever o campo quando não tem. Um campo nulo não é gravado, para o documento 1.1 continuar igual byte a byte.
+- **Onde vai:**
+  - o campo vai no `InspectionPush` e no `*.geoadocs.json`;
+  - **NÃO DEVE** ir no manifesto gravado dentro do `.docx`, porque o relatório é entregue ao cliente e não pode levar caminhos do PC (decisão do usuário, 30/11/2026).
+- **Leitor:** **DEVE** tratar a ausência do campo como "sem foto", o que é o caso de um GAD 1.1.0. Um caminho que não existe mais também conta como "sem foto": o GAE avisa e segue, sem recusar o documento. O caminho não muda a validação do documento.
 
 ## 9. Correções (CT-04)
 
@@ -256,9 +268,11 @@ Nenhuma combinação muda o comportamento atual. Instalação recomendada (M3.5)
 ## 13. Conformidade
 - **M3.2:** fixtures de referência em [`fixtures/`](fixtures/README.md), geradas por `ferramentas/gerar_fixtures.py`. Frames binários e JSON de cada mensagem, inclusive `Hello` com e sem `capabilities`, `HelloAck` com e sem `capabilities`, `CorrectionPush` com os modos `Point`, `Range` e `MultiPoint`, e um `CorrectionAck` `Partial`. Lidas pelos testes `GadxContractFixtureTests` das duas aplicações.
 - **M3.3/M3.4:** a biblioteca `libs/GeoEcosystem.Contracts.Inspection` e os dois lados testados contra as mesmas fixtures na CI.
+- **M5.2:** fixture `inspection-push-1.2`, com `captureFile`, lida pela biblioteca, pelo GAE e pelo GAD. A `inspection-push`, sem o campo, continua igual e válida.
 
 ## 14. Histórico
 | Revisão | Data | Mudança |
 |---|---|---|
 | descritiva | 10/11/2026 | retrato do código (Etapa 2), com duas variantes sob a versão "1" |
 | **1.1** | 16/11/2026 | passa a ser normativa; acrescenta `capabilities` no `Hello`/`HelloAck` (opcional); define correções como estado completo; regra de transição S2 |
+| **1.2** | 30/11/2026 | acrescenta `captureFile` (opcional) na evidência (§8.1, M5.2, DEC-ECO-0004); nunca no manifesto dentro do `.docx` |

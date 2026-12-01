@@ -99,12 +99,24 @@ public sealed class InspectionExchangeService
         var xml = new XDocument(new XElement(XName.Get(ManifestElementName, ManifestNamespace),
             new XAttribute("schema", InspectionExchangeSchema.Name),
             new XAttribute("schemaVersion", InspectionExchangeSchema.CurrentVersion),
-            new XCData(Serializer.Serialize(document))));
+            new XCData(Serializer.Serialize(WithoutLocalPaths(document)))));
         var part = FindManifestPart(mainPart) ?? mainPart.AddCustomXmlPart(CustomXmlPartType.CustomXml);
         using var stream = new MemoryStream();
         xml.Save(stream, SaveOptions.DisableFormatting);
         stream.Position = 0;
         part.FeedData(stream);
+    }
+
+    /// <summary>
+    /// O .docx vai para o cliente: o manifesto dentro dele nunca leva caminhos do PC
+    /// (decisão do usuário, 30/11/2026, M5.2). Trabalha numa cópia; o documento original não muda.
+    /// </summary>
+    public InspectionExchangeDocument WithoutLocalPaths(InspectionExchangeDocument document)
+    {
+        var copy = Serializer.Deserialize(Serializer.Serialize(document));
+        foreach (var evidence in copy.Sections.SelectMany(x => x.Occurrences).SelectMany(x => x.Evidence))
+            evidence.CaptureFile = null;
+        return copy;
     }
 
     private static InspectionExchangeSection MapSection(Location location, InspectionSection section) => new()
@@ -173,7 +185,10 @@ public sealed class InspectionExchangeService
             VideoTimestamp = x.VideoTimestamp,
             Caption = x.Caption,
             IsPrimary = x.IsPrimary,
-            Order = x.Order
+            Order = x.Order,
+            // GADX 1.2 (M5.2): o GAE usa a imagem para levar a foto ao GeoMap. Vai no envio direto e no
+            // .geoadocs.json; o manifesto dentro do .docx a remove (WriteInspectionManifest).
+            CaptureFile = string.IsNullOrWhiteSpace(x.FilePath) ? null : Path.GetFullPath(x.FilePath)
         }).ToList()
     };
 
