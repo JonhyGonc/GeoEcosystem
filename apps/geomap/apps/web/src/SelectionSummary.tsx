@@ -1,6 +1,12 @@
 import type { SelectedNetworkFeature } from './map/networkLayer'
 import type { FeatureDetailsState } from './api/featureDetails'
+import { presentAnomaly } from './anomalyPresentation'
 import { summarizeDepthMeasurements } from './depthSummary'
+import {
+  ANOMALY_COLOR,
+  ANOMALY_SEVERE_COLOR,
+  isInspectionAnomalyNetwork,
+} from './map/networkLayer'
 import { presentFeature } from './presentation'
 
 interface SelectionSummaryProps {
@@ -19,6 +25,18 @@ export function SelectionSummary({
   onRetry,
   presentation = false,
 }: SelectionSummaryProps) {
+  if (isInspectionAnomalyNetwork({ type: selection.networkType })) {
+    return (
+      <AnomalySummary
+        fallbackTitle={selection.networkName}
+        detailsState={detailsState}
+        onClear={onClear}
+        onRetry={onRetry}
+        presentation={presentation}
+      />
+    )
+  }
+
   if (presentation) {
     const presented = presentFeature(
       selection,
@@ -126,6 +144,68 @@ function PresentedAttributes({
         <Detail key={attribute.label} label={attribute.label} value={attribute.value} />
       ))}
     </dl>
+  )
+}
+
+// Anomalia da vídeo-inspeção (M5.5): o mesmo painel nos dois modos, só com o que importa para quem lê.
+function AnomalySummary({
+  fallbackTitle,
+  detailsState,
+  onClear,
+  onRetry,
+  presentation,
+}: {
+  readonly fallbackTitle: string
+  readonly detailsState: FeatureDetailsState
+  readonly onClear: () => void
+  readonly onRetry: () => void
+  readonly presentation: boolean
+}) {
+  const anomaly =
+    detailsState.kind === 'ready' ? presentAnomaly(detailsState.details.properties) : null
+  const severe = anomaly?.severe === true
+  return (
+    <aside
+      className={
+        severe
+          ? 'selection-summary selection-summary--anomaly selection-summary--severe'
+          : 'selection-summary selection-summary--anomaly'
+      }
+      aria-label="Elemento selecionado"
+      aria-live="polite"
+    >
+      <div className="selection-summary__heading">
+        <span
+          className="selection-summary__swatch"
+          style={{ backgroundColor: severe ? ANOMALY_SEVERE_COLOR : ANOMALY_COLOR }}
+          aria-hidden="true"
+        />
+        <div>
+          <span className="selection-summary__eyebrow">
+            Anomalia da inspeção
+            {severe && <span className="selection-summary__badge">Grave</span>}
+          </span>
+          <strong>{anomaly?.title ?? fallbackTitle}</strong>
+        </div>
+      </div>
+      {anomaly ? (
+        <section className="selection-summary__attributes" aria-label="Informações">
+          {anomaly.description && (
+            <p className="selection-summary__description">{anomaly.description}</p>
+          )}
+          <dl className="selection-summary__properties">
+            {anomaly.rows.map((row) => (
+              <Detail key={row.label} label={row.label} value={row.value} />
+            ))}
+          </dl>
+        </section>
+      ) : (
+        <FeatureAttributes state={detailsState} onRetry={onRetry} />
+      )}
+      <button className="selection-summary__clear" type="button" onClick={onClear}>
+        {presentation ? 'Fechar' : 'Limpar seleção'}
+      </button>
+    </aside>
   )
 }
 

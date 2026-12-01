@@ -135,6 +135,7 @@ const NETWORK_TYPE_LABELS: Readonly<Record<string, string>> = {
   sewer: 'Rede de esgoto',
   stormwater: 'Drenagem pluvial',
   gas: 'Rede de gás',
+  'inspection-anomalies': 'Anomalias da inspeção',
 }
 
 export function networkTypeLabel(type: string): string {

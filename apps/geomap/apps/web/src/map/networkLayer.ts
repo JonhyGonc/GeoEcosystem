@@ -16,6 +16,17 @@ const NETWORK_POINT_LAYER_PREFIX = 'geomap-network-points-'
 const NETWORK_POINT_SELECTION_LAYER_PREFIX = 'geomap-network-point-selection-'
 const SELECTION_COLOR = '#ffd84d'
 
+// Anomalias da vídeo-inspeção (M5.5, DEC-ECO-0004 item 5): rede gerada pelo GeoAutoEngine, desenhada
+// diferente das redes de tubulação, por cima delas, em vermelho quando grave e laranja nas demais.
+// O campo `severe` vem do tile (propriedade `grave` da feição).
+export const INSPECTION_ANOMALY_NETWORK_TYPE = 'inspection-anomalies'
+export const ANOMALY_SEVERE_COLOR = '#d62828'
+export const ANOMALY_COLOR = '#f08c00'
+
+export function isInspectionAnomalyNetwork(network: { readonly type: string }): boolean {
+  return network.type.trim().toLowerCase() === INSPECTION_ANOMALY_NETWORK_TYPE
+}
+
 // Camadas de círculo desenham um círculo em cada vértice de qualquer geometria;
 // por isso elas só recebem os blocos (Point/MultiPoint). Camadas de linha já
 // ignoram pontos naturalmente.
@@ -229,7 +240,7 @@ export function createNetworkLayerViews(
     const visible = !selectOne || network.id === initialNetworkId
     return {
       ...network,
-      color: colorForNetwork(network),
+      color: isInspectionAnomalyNetwork(network) ? ANOMALY_SEVERE_COLOR : colorForNetwork(network),
       visible,
       status: visible
         ? { kind: 'loading', message: 'Carregando…' }
@@ -301,21 +312,28 @@ export function buildNetworkLayer(
       'line-join': 'round',
       visibility: network.visible ? 'visible' : 'none',
     },
-    paint: {
-      'line-color': network.color,
-      'line-opacity': 0.94,
-      'line-width': [
-        'interpolate',
-        ['linear'],
-        ['zoom'],
-        NETWORK_MIN_ZOOM,
-        2,
-        18,
-        4,
-        NETWORK_MAX_ZOOM,
-        7,
-      ],
-    },
+    paint: isInspectionAnomalyNetwork(network)
+      ? {
+          // Trecho destacado: faixa larga e semitransparente por cima do tubo, que continua visível.
+          'line-color': ['case', ['==', ['get', 'severe'], true], ANOMALY_SEVERE_COLOR, ANOMALY_COLOR],
+          'line-opacity': 0.55,
+          'line-width': ['interpolate', ['linear'], ['zoom'], NETWORK_MIN_ZOOM, 6, 18, 11, NETWORK_MAX_ZOOM, 18],
+        }
+      : {
+          'line-color': network.color,
+          'line-opacity': 0.94,
+          'line-width': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            NETWORK_MIN_ZOOM,
+            2,
+            18,
+            4,
+            NETWORK_MAX_ZOOM,
+            7,
+          ],
+        },
   }
 }
 
@@ -332,23 +350,31 @@ export function buildNetworkPointLayer(
     layout: {
       visibility: network.visible ? 'visible' : 'none',
     },
-    paint: {
-      'circle-color': network.color,
-      'circle-radius': [
-        'interpolate',
-        ['linear'],
-        ['zoom'],
-        NETWORK_MIN_ZOOM,
-        3,
-        18,
-        6,
-        NETWORK_MAX_ZOOM,
-        10,
-      ],
-      'circle-stroke-color': '#ffffff',
-      'circle-stroke-width': 1,
-      'circle-opacity': 0.95,
-    },
+    paint: isInspectionAnomalyNetwork(network)
+      ? {
+          'circle-color': ['case', ['==', ['get', 'severe'], true], ANOMALY_SEVERE_COLOR, ANOMALY_COLOR],
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], NETWORK_MIN_ZOOM, 5, 18, 8, NETWORK_MAX_ZOOM, 12],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 2,
+          'circle-opacity': 1,
+        }
+      : {
+          'circle-color': network.color,
+          'circle-radius': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            NETWORK_MIN_ZOOM,
+            3,
+            18,
+            6,
+            NETWORK_MAX_ZOOM,
+            10,
+          ],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 1,
+          'circle-opacity': 0.95,
+        },
   }
 }
 
@@ -439,7 +465,11 @@ export function installNetworkLayers(
   )
   let selectedFeature: SelectedNetworkFeature | null = null
 
-  for (const network of networks) {
+  // As anomalias vão por último, para ficarem por cima das redes de tubulação.
+  const drawingOrder = [...networks].sort(
+    (left, right) => Number(isInspectionAnomalyNetwork(left)) - Number(isInspectionAnomalyNetwork(right)),
+  )
+  for (const network of drawingOrder) {
     map.addSource(
       buildNetworkSourceId(network.id),
       buildNetworkSource(config, network.id),

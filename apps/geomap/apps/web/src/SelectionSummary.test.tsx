@@ -199,4 +199,48 @@ describe('SelectionSummary', () => {
     expect(panel).not.toHaveTextContent('medicoesProfundidade')
     expect(panel).not.toHaveTextContent('VERTICE')
   })
+
+  it('shows an inspection anomaly with its own panel in both modes', () => {
+    const onClear = vi.fn()
+    render(
+      <SelectionSummary
+        selection={{ ...selection, networkName: 'GF-RL-02 (anomalias)', networkType: 'inspection-anomalies' }}
+        detailsState={{
+          kind: 'ready',
+          details: {
+            projectId: '60000000-0000-4000-8000-000000000001',
+            id: selection.featureId,
+            networkId: selection.networkId,
+            networkName: 'GF-RL-02 (anomalias)',
+            networkType: 'inspection-anomalies',
+            sourceId: 'e0f5d025-5fec-4a8b-b9a8-2bb8ad5bbca2',
+            sourceLayer: 'F1-HZ-EIXO',
+            sourceType: 'InspectionOccurrence',
+            createdAt: '2026-12-01T19:56:34Z',
+            properties: {
+              trecho: 'TRECHO 05',
+              descricao: 'Fissura na geratriz superior a 26 metros do inicio da filmagem (grave).',
+              anomalias: ['Fissura'],
+              localizacao: 'Ponto',
+              metragemM: 26,
+              grave: true,
+              featureId: '6fa7ed60-edfc-43a5-ad09-0da9f1e25e51',
+            },
+          },
+        }}
+        onClear={onClear}
+        onRetry={vi.fn()}
+      />,
+    )
+
+    const panel = screen.getByLabelText('Elemento selecionado')
+    expect(panel).toHaveTextContent('Anomalia da inspeção')
+    expect(panel).toHaveTextContent('Grave')
+    expect(screen.getByText('Fissura')).toBeInTheDocument()
+    expect(screen.getByText('A 26 m do início da filmagem')).toBeInTheDocument()
+    expect(panel).not.toHaveTextContent('6fa7ed60')
+    expect(panel).not.toHaveTextContent('InspectionOccurrence')
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar seleção' }))
+    expect(onClear).toHaveBeenCalledOnce()
+  })
 })

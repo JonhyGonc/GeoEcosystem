@@ -307,6 +307,23 @@ Status: pedido pelo usuário em 30/11/2026, para mostrar o protótipo ao cliente
 - **Dados do cliente:** o nome do cliente e o logo ficam só no `.env.local` e em `public/marca/`, fora do Git (o `.gitignore` já exclui `.env.*`). Nenhum valor real fica no repositório.
 - **Fora daqui:** hospedagem e login para o cliente acessar sozinho (PEND-007, DEC-033) continuam pendentes.
 
+## DEC-037 — Anomalias da vídeo-inspeção no mapa: visual e painel
+
+Status: M5.5, parte 1 (01/12/2026). O usuário testou a rede de anomalias do M5.4 e achou o visual confuso, o painel do clique ruim e difícil separar anomalia de rede. É o item 5 da DEC-ECO-0004, já aprovado.
+
+- **Como o site reconhece a rede:** uma rede com `type` `inspection-anomalies`, gerada pelo `GEOAUTO3VIMAPEXPORT` do GeoAutoEngine, é de anomalias.
+- **No mapa:**
+  - círculos maiores com borda branca, e trechos destacados como uma faixa larga semitransparente, para o tubo continuar visível por baixo;
+  - vermelho (`#d62828`) quando grave e laranja (`#f08c00`) nas demais, pelo campo `severe` do tile;
+  - as anomalias são desenhadas depois das redes, sempre por cima.
+- **Lista de camadas:** grupo próprio, "Anomalias da inspeção", com a legenda "vermelho: grave · laranja: demais".
+- **Painel do clique**, o mesmo nos dois modos:
+  - "Anomalia da inspeção" e a marca **Grave**;
+  - as anomalias como título e a descrição;
+  - local, trecho, posição por extenso (ex.: "De 4 m a 6 m do início da filmagem", "Todo o trecho filmado (0 a 38 m)"), diâmetro, instante do vídeo, gravação interrompida e relatório;
+  - os códigos internos ficam escondidos.
+- **Fica para a parte 2 do M5.5:** importar o `.geomap.zip`, guardar as fotos e mostrar a foto no painel.
+
 ## Decisões pendentes
 
 | ID provisório | Decisão | Momento esperado |

@@ -501,6 +501,21 @@ describe('network layer control', () => {
     ).toMatchObject({ kind: 'error' })
     expect(summarizeNetworkLayers([])).toMatchObject({ kind: 'empty' })
   })
+
+  it('draws inspection anomalies apart from the networks, coloured by severity', () => {
+    const [anomalies] = createNetworkLayerViews([
+      { id: otherNetworkId, name: 'GF-RL-02 (anomalias)', type: 'inspection-anomalies' },
+    ])
+    const expression = ['case', ['==', ['get', 'severe'], true], '#d62828', '#f08c00']
+
+    expect(anomalies.color).toBe('#d62828')
+    expect(buildNetworkLayer(anomalies)).toMatchObject({
+      paint: { 'line-color': expression, 'line-opacity': 0.55 },
+    })
+    expect(buildNetworkPointLayer(anomalies)).toMatchObject({
+      paint: { 'circle-color': expression, 'circle-stroke-width': 2 },
+    })
+  })
 })
 
 function renderedFeature(layerId: string, featureId: string): MapGeoJSONFeature {
