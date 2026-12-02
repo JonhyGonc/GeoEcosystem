@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { importGeoMapFile, type ImportFileResult } from './api/importFile'
+import { importGeoMapPackage, isPackageFile } from './api/importPackage'
 
 interface ImportPanelProps {
   readonly apiBaseUrl: string
@@ -14,7 +15,8 @@ type PanelState =
 
 /**
  * Botão "Importar" (M4.5): envia um ou mais `.geomap.json` (por exemplo, as linhas e o arquivo
- * `-blocos` do GeoAutoEngine), um de cada vez, e mostra o resultado de cada arquivo.
+ * `-blocos` do GeoAutoEngine), um de cada vez, e mostra o resultado de cada arquivo. Um `.geomap.zip`
+ * (DEC-039) é aberto no navegador e cada `.geomap.json` de dentro vai do mesmo jeito.
  */
 export function ImportPanel({ apiBaseUrl, onImported }: ImportPanelProps) {
   const input = useRef<HTMLInputElement>(null)
@@ -24,7 +26,15 @@ export function ImportPanel({ apiBaseUrl, onImported }: ImportPanelProps) {
     const results: ImportFileResult[] = []
     for (const file of files) {
       setState({ kind: 'importing', current: file.name, results: [...results] })
-      results.push(await importGeoMapFile(apiBaseUrl, file))
+      if (isPackageFile(file)) {
+        results.push(
+          ...(await importGeoMapPackage(apiBaseUrl, file, undefined, (current) =>
+            setState({ kind: 'importing', current, results: [...results] }),
+          )),
+        )
+      } else {
+        results.push(await importGeoMapFile(apiBaseUrl, file))
+      }
     }
     setState({ kind: 'done', results })
 
@@ -39,7 +49,7 @@ export function ImportPanel({ apiBaseUrl, onImported }: ImportPanelProps) {
       <input
         ref={input}
         type="file"
-        accept=".json,application/json"
+        accept=".json,.zip,application/json,application/zip"
         multiple
         hidden
         data-testid="import-file-input"
@@ -55,7 +65,7 @@ export function ImportPanel({ apiBaseUrl, onImported }: ImportPanelProps) {
         onClick={() => input.current?.click()}
         disabled={state.kind === 'importing'}
       >
-        {state.kind === 'importing' ? `Importando ${state.current}…` : 'Importar arquivos .geomap.json'}
+        {state.kind === 'importing' ? `Importando ${state.current}…` : 'Importar .geomap.json ou .zip'}
       </button>
       {results.length > 0 && (
         <ul className="import-panel__results" aria-label="Resultado da importação" aria-live="polite">
