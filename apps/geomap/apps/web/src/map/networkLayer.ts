@@ -4,6 +4,14 @@ import type {
   MapGeoJSONFeature,
   SourceSpecification,
 } from 'maplibre-gl'
+import {
+  CLICK_TOLERANCE_PX,
+  interpolateByZoom,
+  pickClosest,
+  screenPaths,
+  type ClickCandidate,
+  type ZoomStops,
+} from './clickPicking'
 
 export const NETWORK_SOURCE_LAYER = 'network_features'
 export const NETWORK_MIN_ZOOM = 14
@@ -133,6 +141,8 @@ export interface NetworkMapTarget {
       | 'sourcedataloading',
     listener: (event: NetworkMapEvent) => void,
   ): NetworkMapSubscription
+  /** Coordenada (lng, lat) em pixels de tela; usado para medir o clique. */
+  project?(lngLat: [number, number]): { readonly x: number; readonly y: number }
   queryRenderedFeatures(
     geometryOrOptions:
       | { readonly x: number; readonly y: number }
@@ -299,19 +309,32 @@ export function buildNetworkSource(
   }
 }
 
-/**
- * Prioridade do clique quando há mais de uma feição sob o ponteiro (DEC-038): o círculo de uma anomalia vem
- * primeiro; depois o tubo e as peças; por último a faixa de anomalia em intervalo ou no trecho inteiro, que fica
- * por cima do tubo e, sem isso, impedia de clicar nele. A faixa continua clicável onde não há tubo embaixo.
- */
-export function clickRank(network: Pick<NetworkLayerView, 'id' | 'type'>, layerId: string): number {
-  if (!isInspectionAnomalyNetwork(network)) return 1
-  return layerId === buildNetworkLayerId(network.id) ? ANOMALY_BAND_RANK : 0
-}
+// Larguras do desenho, as mesmas do estilo abaixo, para medir o clique até a borda (DEC-038).
+const ANOMALY_BAND_WIDTH: ZoomStops = [[NETWORK_MIN_ZOOM, 6], [18, 11], [NETWORK_MAX_ZOOM, 18]]
+const NETWORK_LINE_WIDTH: ZoomStops = [[NETWORK_MIN_ZOOM, 2], [18, 4], [NETWORK_MAX_ZOOM, 7]]
+const ANOMALY_CIRCLE_RADIUS: ZoomStops = [[NETWORK_MIN_ZOOM, 5], [18, 8], [NETWORK_MAX_ZOOM, 12]]
+const NETWORK_CIRCLE_RADIUS: ZoomStops = [[NETWORK_MIN_ZOOM, 3], [18, 6], [NETWORK_MAX_ZOOM, 10]]
 
-const ANOMALY_BAND_RANK = 2
-/** Metade da largura máxima da faixa de anomalia (18 px), com folga. */
-export const ANOMALY_BAND_CLICK_RADIUS_PX = 10
+/**
+ * Meia largura em pixels e ordem na tela (0 = por cima) de uma camada, para escolher o elemento clicado
+ * (DEC-038): círculo de anomalia, faixa de anomalia, peça e, por baixo, o tubo.
+ */
+export function clickShape(
+  network: Pick<NetworkLayerView, 'id' | 'type'>,
+  layerId: string,
+  zoom: number,
+): { readonly halfWidthPx: number; readonly stackOrder: number } {
+  const anomaly = isInspectionAnomalyNetwork(network)
+  const isLine = layerId === buildNetworkLayerId(network.id)
+  if (anomaly) {
+    return isLine
+      ? { halfWidthPx: interpolateByZoom(zoom, ANOMALY_BAND_WIDTH) / 2, stackOrder: 1 }
+      : { halfWidthPx: interpolateByZoom(zoom, ANOMALY_CIRCLE_RADIUS) + 2, stackOrder: 0 }
+  }
+  return isLine
+    ? { halfWidthPx: interpolateByZoom(zoom, NETWORK_LINE_WIDTH) / 2, stackOrder: 3 }
+    : { halfWidthPx: interpolateByZoom(zoom, NETWORK_CIRCLE_RADIUS) + 1, stackOrder: 2 }
+}
 
 export function buildNetworkLayer(
   network: NetworkLayerView,
@@ -585,36 +608,29 @@ export function installNetworkLayers(
       return
     }
 
-    const pickBest = (features: MapGeoJSONFeature[]) => {
-      // O mais prioritário (DEC-038); empate: o que está por cima.
-      let best: { feature: MapGeoJSONFeature; rank: number } | null = null
-      for (const feature of features) {
-        const featureId = feature.properties?.id
-        const owner = layerToNetwork.get(feature.layer.id)
-        if (!owner || typeof featureId !== 'string' || !UUID_PATTERN.test(featureId)) continue
-        const rank = clickRank(owner, feature.layer.id)
-        if (!best || rank < best.rank) best = { feature, rank }
-      }
-      return best
+    // O elemento desenhado mais perto do ponteiro (DEC-038), procurado com uma folga em volta do clique.
+    const { x, y } = event.point
+    const zoom = map.getZoom()
+    const project = map.project?.bind(map)
+    const candidates: ClickCandidate<MapGeoJSONFeature>[] = []
+    for (const feature of map.queryRenderedFeatures(
+      [
+        [x - CLICK_TOLERANCE_PX, y - CLICK_TOLERANCE_PX],
+        [x + CLICK_TOLERANCE_PX, y + CLICK_TOLERANCE_PX],
+      ],
+      { layers: visibleLayerIds },
+    )) {
+      const featureId = feature.properties?.id
+      const owner = layerToNetwork.get(feature.layer.id)
+      if (!owner || typeof featureId !== 'string' || !UUID_PATTERN.test(featureId)) continue
+      candidates.push({
+        item: feature,
+        // Sem projeção (testes antigos), todos contam como sob o ponteiro e vale a ordem na tela.
+        paths: project ? screenPaths(feature.geometry, project) : [[{ x, y }]],
+        ...clickShape(owner, feature.layer.id, zoom),
+      })
     }
-
-    let best = pickBest(map.queryRenderedFeatures(event.point, { layers: visibleLayerIds }))
-    // A faixa de anomalia é bem mais larga que o tubo: quem clica nela quer o tubo que está no meio.
-    // Procura o tubo num quadrado do tamanho da faixa antes de abrir a anomalia.
-    if (best && best.rank === ANOMALY_BAND_RANK) {
-      const { x, y } = event.point
-      const near = pickBest(
-        map.queryRenderedFeatures(
-          [
-            [x - ANOMALY_BAND_CLICK_RADIUS_PX, y - ANOMALY_BAND_CLICK_RADIUS_PX],
-            [x + ANOMALY_BAND_CLICK_RADIUS_PX, y + ANOMALY_BAND_CLICK_RADIUS_PX],
-          ],
-          { layers: visibleLayerIds },
-        ),
-      )
-      if (near && near.rank < ANOMALY_BAND_RANK) best = near
-    }
-    const match = best?.feature
+    const match = pickClosest({ x, y }, candidates)
     if (!match) {
       applySelection(null)
       return
