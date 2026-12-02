@@ -13,20 +13,20 @@ O comando `GEOAUTO3GEOMAPEXPORT` exporta as redes do desenho ativo para o contra
 - até 10.000 Polylines por arquivo e 100.000 posições por feição;
 - código próprio de cada Polyline (`sourceId`), gravado no desenho (ver "Identidade das feições");
 - preservação de handle (atributo `cadHandle`), layer, quantidade de vértices, fechamento e elevação CAD;
-- coordenadas X/Y no CRS declarado pelo operador;
-- unidades `metre`, `foot`, `us-survey-foot` ou `degree`.
+- coordenadas X/Y no CRS do desenho (ver "EPSG e projeto automáticos");
+- unidade sempre `metre` (desde 02/12/2026).
 
 `Polyline2d`, `Polyline3d`, `SPLINE`, `CIRCLE`, Feature Line, Pipe Network e Pressure Network não são exportados (decisão do usuário no M4.3d: só LINE, ARC e arcos de Polyline). Quando a seleção contém geometria não suportada, o comando cancela o arquivo inteiro e informa o handle ou o tipo problemático.
 
 ## Como usar
 
 1. Instale ou atualize o bundle `GeoAutoEngine.bundle` normalmente.
-2. Abra o DWG no Civil 3D e confirme o sistema de coordenadas e a unidade do desenho.
+2. Abra o DWG no Civil 3D. Se puder, configure o sistema de coordenadas do desenho (Configurações do desenho → Unidades e zona): o EPSG sai dele.
 3. Execute `GEOAUTO3GEOMAPEXPORT` na linha de comando.
 4. Em "Selecionar por [Layers/Objetos]", pressione Enter para **Layers** e digite as layers, por exemplo `RD_*,TÊ`. O comando pega todas as linhas e blocos dessas layers no espaço do modelo. Ou escolha **Objetos** e selecione na tela.
-5. O comando lista as redes que vai criar, uma por layer. Confirme o projeto e o tipo das redes. Quando a layer pertence ao catálogo oficial do GeoAutoEngine, o tipo é sugerido automaticamente.
-6. Informe o EPSG de origem, por exemplo `EPSG:31982`. Também é aceito informar somente `31982`.
-7. Confirme a unidade e escolha a pasta e o nome base, por exemplo `obra.geomap.json`. Os arquivos saem como `obra-<layer>.geomap.json` e, para os blocos, `obra-<layer>-blocos.geomap.json`. Arquivos com o mesmo nome são substituídos.
+5. O comando lista as redes que vai criar, uma por layer. Confirme o projeto e o tipo das redes. O projeto vem da última exportação do desenho; o tipo é sugerido quando a layer pertence ao catálogo oficial do GeoAutoEngine.
+6. O EPSG aparece sozinho na linha de comando (ver "EPSG e projeto automáticos"). Só na primeira exportação de um desenho sem sistema de coordenadas ele é perguntado, por exemplo `EPSG:31982` ou só `31982`.
+7. Escolha a pasta e o nome base, por exemplo `obra.geomap.json`. Os arquivos saem como `obra-<layer>.geomap.json` e, para os blocos, `obra-<layer>-blocos.geomap.json`. Arquivos com o mesmo nome são substituídos.
 8. Importe os arquivos pelo botão **Importar** do site do GeoMap (aceita vários de uma vez) ou pelo importador do terminal.
 9. **Salve o DWG** se o comando avisar que o desenho recebeu códigos novos.
 
@@ -38,7 +38,19 @@ Cada Polyline exportada ganha um código próprio (GUID) na XData `GEOAUTOENGINE
 - O comando informa quantos códigos foram criados, renovados e mantidos. Quando grava códigos, o desenho fica alterado e precisa ser salvo; senão, a próxima exportação cria códigos novos.
 - O `sourceSystem` do arquivo é `GeoAutoEngine` (antes: `Civil 3D`).
 
-O EPSG nunca recebe um valor silencioso: ele deve ser informado em cada exportação. A unidade é sugerida somente quando `INSUNITS` está configurado como metros, pés ou US survey feet.
+## EPSG e projeto automáticos (desde 02/12/2026)
+
+Pedido do usuário: o EPSG deve ser preenchido sozinho, e os desenhos são sempre em metros. Vale para o `GEOAUTO3GEOMAPEXPORT` e o `GEOAUTO3VIMAPEXPORT`.
+
+- **EPSG**, nesta ordem:
+  1. o sistema de coordenadas configurado no desenho: o do Civil 3D/Map 3D, a localização geográfica ou a variável `CGEOCS`;
+  2. o EPSG da última exportação deste desenho;
+  3. sem nenhum dos dois, o comando pergunta uma vez.
+- **O que é convertido:** SIRGAS 2000, SAD69 e WGS 84 em UTM (fusos do Brasil; WGS 84 em todos), WKT com código EPSG e o próprio EPSG. Outro sistema não vira EPSG. O comando mostra o nome encontrado e segue para o passo 2.
+- **A linha de comando sempre diz de onde veio o EPSG.** Para trocar um EPSG guardado, configure o sistema de coordenadas do desenho: ele vale antes do guardado.
+- **Projeto:** o identificador e o nome da última exportação viram o padrão (Enter aceita). Assim as redes e o pacote de anomalias caem no mesmo projeto.
+- **Onde fica:** no próprio DWG, XRecord `GEOAUTOENGINE_GEOMAP_EXPORT` no dicionário de objetos nomeados (`crs`, `projectId`, `projectName`). Quando muda, o comando pede para salvar o DWG.
+- **Unidade:** sempre `metre`, sem pergunta. Se o `INSUNITS` do desenho estiver em pés, o comando avisa.
 
 ## Cor da rede (desde o M4.3b)
 
@@ -128,7 +140,7 @@ Gera um `.geomap.zip` com as ocorrências de um relatório do GeoAutoDocs sobre 
 
 - **Comando:** `GEOAUTO3VIMAPEXPORT`, com a inspeção recebida do GAD na sessão atual do Civil 3D e os trechos associados aos tubos.
   1. Lê a associação de cada trecho, gravada no desenho, e o tubo dela (Polyline). Os arcos viram trechos retos, como na exportação das redes.
-  2. Pergunta o projeto, o nome, o CRS e a unidade, como o `GEOAUTO3GEOMAPEXPORT`. Use as mesmas respostas, para a rede de anomalias cair no mesmo projeto.
+  2. Sugere o projeto e o nome da última exportação do desenho e pega o EPSG sozinho, como o `GEOAUTO3GEOMAPEXPORT` (ver "EPSG e projeto automáticos"). A unidade é sempre metro.
   3. Monta e confere o pacote, pergunta onde gravar e grava o `.geomap.zip`. Os avisos aparecem na linha de comando (até 25) e todos vão para o log.
   4. Tubo associado sem código próprio recebe um, como na exportação das redes. Nesse caso é preciso salvar o DWG e exportar as redes de novo.
 - **Até o M5.5**, o GeoMap ainda não abre o `.zip`. Para conferir as posições, extraia o `anomalias.geomap.json` do pacote e importe-o pelo botão **Importar**: as anomalias aparecem, sem a foto.
