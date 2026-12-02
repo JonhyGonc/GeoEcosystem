@@ -1,6 +1,12 @@
-import type { MapGeoJSONFeature } from 'maplibre-gl'
+type Position = readonly number[]
 
-type Geometry = MapGeoJSONFeature['geometry']
+/** Geometria GeoJSON das feições do mapa; tipo próprio para não depender de '@types/geojson'. */
+export type ClickGeometry =
+  | { readonly type: 'Point'; readonly coordinates: Position }
+  | { readonly type: 'MultiPoint' | 'LineString'; readonly coordinates: readonly Position[] }
+  | { readonly type: 'MultiLineString' | 'Polygon'; readonly coordinates: readonly (readonly Position[])[] }
+  | { readonly type: 'MultiPolygon'; readonly coordinates: readonly (readonly (readonly Position[])[])[] }
+  | { readonly type: 'GeometryCollection'; readonly geometries: readonly ClickGeometry[] }
 
 /**
  * Escolha do elemento clicado (DEC-038, 02/12/2026, depois do teste do usuário): vale o que está desenhado mais
@@ -52,26 +58,28 @@ export function pickClosest<T>(
 
 /** Coordenadas da geometria GeoJSON em caminhos de tela. */
 export function screenPaths(
-  geometry: Geometry | null | undefined,
+  geometry: ClickGeometry | null | undefined,
   project: (coordinate: [number, number]) => ScreenPoint,
 ): ScreenPoint[][] {
   if (!geometry) return []
-  const toScreen = (positions: readonly (readonly number[])[]) =>
-    positions.map((position) => project([position[0], position[1]]))
+  const toScreen = (positions: readonly Position[]): ScreenPoint[] =>
+    positions.map((position: Position) => project([position[0], position[1]]))
   switch (geometry.type) {
     case 'Point':
       return [toScreen([geometry.coordinates])]
     case 'MultiPoint':
-      return geometry.coordinates.map((position) => toScreen([position]))
+      return geometry.coordinates.map((position: Position) => toScreen([position]))
     case 'LineString':
       return [toScreen(geometry.coordinates)]
     case 'MultiLineString':
     case 'Polygon':
-      return geometry.coordinates.map(toScreen)
+      return geometry.coordinates.map((path: readonly Position[]) => toScreen(path))
     case 'MultiPolygon':
-      return geometry.coordinates.flatMap((polygon) => polygon.map(toScreen))
+      return geometry.coordinates.flatMap((polygon: readonly (readonly Position[])[]) =>
+        polygon.map((path: readonly Position[]) => toScreen(path)),
+      )
     case 'GeometryCollection':
-      return geometry.geometries.flatMap((part) => screenPaths(part, project))
+      return geometry.geometries.flatMap((part: ClickGeometry) => screenPaths(part, project))
     default:
       return []
   }
