@@ -41,6 +41,10 @@ public sealed class VectorTileQuery(NpgsqlDataSource dataSource)
               AND feature.network_id = @network_id
               AND feature.geometry && bounds.query_envelope
               AND ST_Intersects(feature.geometry, bounds.query_envelope)
+              -- DEC-038: a anomalia "em todo o trecho" não vira desenho no mapa; aparece no resumo do tubo.
+              AND NOT (
+                  lower(network.type) = 'inspection-anomalies'
+                  AND feature.properties ->> 'localizacao' IS NOT DISTINCT FROM 'Trecho inteiro')
         )
         SELECT COALESCE(
             ST_AsMVT(tile_rows, 'network_features', 4096, 'geom'),

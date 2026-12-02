@@ -76,7 +76,7 @@ def parse_value(data: bytes):
     raise ValueError(f"unsupported MVT value field {field_number}")
 
 
-def parse_feature(data: bytes, keys: list[str], values: list[object]):
+def parse_feature(data: bytes, keys: list[str], values: list[object], allow_points: bool = False):
     tags = []
     geometry_type = None
     geometry = []
@@ -97,10 +97,15 @@ def parse_feature(data: bytes, keys: list[str], values: list[object]):
             raise ValueError("MVT feature tag index is out of bounds")
         properties[keys[key_index]] = values[value_index]
 
-    if geometry_type != 2:
-        raise ValueError(f"expected LineString geometry type 2, received {geometry_type}")
     if not geometry:
         raise ValueError("MVT feature geometry is empty")
+    # Pontos e vários pontos (anomalias da vídeo-inspeção, DEC-037): só MoveTo.
+    if allow_points and geometry_type == 1:
+        if geometry[0] & 0x07 != 1 or geometry[0] >> 3 == 0:
+            raise ValueError("MVT point geometry must start with MoveTo")
+        return feature_id_of(properties)
+    if geometry_type != 2:
+        raise ValueError(f"expected LineString geometry type 2, received {geometry_type}")
     command_ids = []
     offset = 0
     while offset < len(geometry):
@@ -119,6 +124,10 @@ def parse_feature(data: bytes, keys: list[str], values: list[object]):
     if not command_ids or command_ids[0] != 1 or 2 not in command_ids:
         raise ValueError("MVT line geometry is missing MoveTo or LineTo commands")
 
+    return feature_id_of(properties)
+
+
+def feature_id_of(properties: dict):
     feature_id = properties.get("id")
     if not isinstance(feature_id, str):
         raise ValueError("MVT feature is missing the string id property")
@@ -126,7 +135,7 @@ def parse_feature(data: bytes, keys: list[str], values: list[object]):
     return feature_id
 
 
-def parse_layer(data: bytes):
+def parse_layer(data: bytes, allow_points: bool = False):
     name = None
     raw_features = []
     keys = []
@@ -152,17 +161,17 @@ def parse_layer(data: bytes):
     if extent != 4096 or version != 2:
         raise ValueError(f"unexpected MVT metadata: extent={extent}, version={version}")
 
-    ids = [parse_feature(feature, keys, values) for feature in raw_features]
+    ids = [parse_feature(feature, keys, values, allow_points) for feature in raw_features]
     if not ids:
         raise ValueError("MVT layer contains no features")
     return {"layer": name, "extent": extent, "version": version, "feature_count": len(ids), "ids": ids}
 
 
-def parse_tile(data: bytes):
+def parse_tile(data: bytes, allow_points: bool = False):
     layers = [value for number, wire, value in read_fields(data) if number == 3 and wire == 2]
     if len(layers) != 1:
         raise ValueError(f"expected exactly one MVT layer, received {len(layers)}")
-    return parse_layer(layers[0])
+    return parse_layer(layers[0], allow_points)
 
 
 def main() -> int:
@@ -170,10 +179,11 @@ def main() -> int:
     parser.add_argument("tile", type=Path)
     parser.add_argument("--expected-id", action="append", default=[])
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--allow-points", action="store_true", help="aceita também pontos (anomalias)")
     args = parser.parse_args()
 
     try:
-        summary = parse_tile(args.tile.read_bytes())
+        summary = parse_tile(args.tile.read_bytes(), args.allow_points)
         expected = sorted(args.expected_id)
         if expected and sorted(summary["ids"]) != expected:
             raise ValueError(f"expected feature ids {expected}, received {sorted(summary['ids'])}")
