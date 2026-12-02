@@ -345,6 +345,12 @@ Status: pedido do usuário em 02/12/2026, dentro do M5.5 (painel do clique). Esc
   A faixa só abre o painel da anomalia onde não há tubo embaixo. A descrição das ocorrências no trecho inteiro aparece no resumo do tubo.
 
   A faixa (até 18 px) é bem mais larga que o tubo (até 7 px). Por isso, um clique que cai só na faixa procura um tubo num quadrado de 10 px em volta antes de abrir a anomalia (segundo teste do usuário, 02/12/2026).
+- **Anomalia de trecho inteiro fica só no tubo** (pedido do usuário, 02/12/2026). Nesse projeto todos os tubos têm "deslocamento das juntas em todo trecho filmado", e a faixa pintava a rede inteira. Agora:
+  - as ocorrências em "Trecho inteiro" não são mais desenhadas: ficam fora do tile das redes de anomalias e não podem ser clicadas;
+  - a descrição delas aparece entre os traços do resumo do tubo, como antes;
+  - elas continuam contando na quantidade de anomalias e nas graves.
+
+  O GAE não muda, e os dados já importados valem sem reimportar. Isso substitui, para esse caso, o "tubo inteiro destacado" da DEC-037.
 
 ## Decisões pendentes
 

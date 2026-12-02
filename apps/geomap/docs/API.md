@@ -108,6 +108,8 @@ GET /api/projects/{projectId}/networks/{networkId}/tiles/{z}/{x}/{y}.mvt
 
 O endpoint entrega uma camada MVT chamada `network_features`, pronta para ser configurada como fonte vetorial do MapLibre. Cada feição contém a geometria recortada ao tile e a propriedade textual `id`. Desde o M5.5 (01/12/2026), também contém `severe: true` quando a feição tem a propriedade `grave` igual a `true`, o que acontece nas anomalias graves da vídeo-inspeção. Nas demais feições, o campo fica ausente, e o tile das redes de tubulação não aumenta. Os outros atributos continuam fora do tile.
 
+Nas redes `inspection-anomalies`, as ocorrências com `localizacao` igual a "Trecho inteiro" não entram no tile (DEC-038, 02/12/2026). Elas aparecem só no resumo do tubo (`.../features/{featureId}/inspection`).
+
 O frontend usa `id` como identificador estável da seleção e como futuro token para consultar uma única feição. O clique e o destaque não criam chamada adicional a este endpoint; a consulta detalhada permanece reservada à Issue #13.
 
 ### Regras
