@@ -4,7 +4,7 @@ namespace GeoAutoEngine.Tests;
 public sealed class GeoMapCoordinateSystemTests
 {
     [Theory]
-    [Trait(\"Category\", \"FAST\")]
+    [Trait("Category", "FAST")]
     [InlineData("31983", "EPSG:31983")]
     [InlineData(" epsg:31982 ", "EPSG:31982")]
     [InlineData("EPSG : 31984", "EPSG:31984")]
@@ -17,7 +17,7 @@ public sealed class GeoMapCoordinateSystemTests
     }
 
     [Theory]
-    [Trait(\"Category\", \"FAST\")]
+    [Trait("Category", "FAST")]
     // Códigos da biblioteca do Civil 3D / Map 3D, nas grafias mais comuns.
     [InlineData("SIRGAS2000.UTM-23S", "EPSG:31983")]
     [InlineData("UTM-SIRGAS2000-24S", "EPSG:31984")]
@@ -42,7 +42,7 @@ public sealed class GeoMapCoordinateSystemTests
     }
 
     [Theory]
-    [Trait(\"Category\", \"FAST\")]
+    [Trait("Category", "FAST")]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("UTM-23S")] // sem datum
@@ -57,14 +57,14 @@ public sealed class GeoMapCoordinateSystemTests
     }
 
     [Fact]
-    [Trait(\"Category\", \"FAST\")]
+    [Trait("Category", "FAST")]
     public void Units_are_always_metres()
     {
         Assert.Equal("metre", GeoMapCoordinateSystem.Units);
     }
 
     [Fact]
-    [Trait(\"Category\", \"FAST\")]
+    [Trait("Category", "FAST")]
     public void Defaults_round_trip_and_ignore_unknown_or_empty_lines()
     {
         var defaults = new GeoMapExportDefaults("EPSG:31983", "obra-exemplo", "Obra = Exemplo");
@@ -76,7 +76,7 @@ public sealed class GeoMapCoordinateSystemTests
     }
 
     [Fact]
-    [Trait(\"Category\", \"FAST\")]
+    [Trait("Category", "FAST")]
     public void Defaults_drop_an_invalid_crs()
     {
         var decoded = GeoMapExportDefaults.Decode(new[] { "crs=UTM-23S", "projectId=obra" });
