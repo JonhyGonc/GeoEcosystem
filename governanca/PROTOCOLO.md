@@ -92,3 +92,15 @@ A partir de 16/11/2026, por custo, o ecossistema passa a ter **um único agente*
   - merge na `main`, tags, Releases, arquivamento e operações em máquinas reais são do usuário;
   - nunca alegar ação ou teste sem evidência (regra 1).
 - Os Chats 01, 02 e 03 estão encerrados. Os relatórios deles continuam em `auditorias/` e no Project.
+
+### Emenda 3 — merge automático com CI verde (decisão do usuário em 02/12/2026)
+A pedido do usuário ("automático em tudo"), o agente passa a mesclar os próprios PRs na `main`, sem esperar o usuário. Esta emenda substitui, só quanto ao merge, a Emenda 2 e o [`PROCESSO_PR.md`](PROCESSO_PR.md).
+
+- **Quando mesclar:** depois que **todas** as verificações da CI do último commit do PR terminarem com sucesso, conferidas pelo agente, e com a autorrevisão e o roteiro (quando couber) escritos no PR.
+- **Vale para todo PR**, inclusive o código do GAE que roda dentro do Civil 3D (Cad/Plugin), que não compila na CI. O risco foi aceito pelo usuário: um erro ali só aparece no deploy, e o agente corrige em outro PR.
+- **Continua valendo:**
+  - CI vermelha ou pendente nunca é mesclada;
+  - mudanças de contrato continuam exigindo versão, compatibilidade e a Issue `tipo:contrato` (regra 8);
+  - tags, Releases, instalação e operações em máquinas reais continuam com o usuário;
+  - o usuário continua testando pelo roteiro, agora depois do merge, e pode pedir a reversão de qualquer PR;
+  - nunca alegar merge sem evidência (regra 1): o agente informa o número do PR e o commit de merge.

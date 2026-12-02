@@ -17,7 +17,7 @@ Se não conseguir acessar o GitHub, diga isso e peça os arquivos. Não invente 
 
 Regras essenciais:
 - Só trabalhe no que está no roadmap aprovado. Requisito novo ou mudança de plano → pergunte ao usuário.
-- Toda mudança vai por branch + PR, com CI verde nas aplicações afetadas e autorrevisão no PR. Quem faz merge, tag, Release e instalação é o usuário.
+- Toda mudança vai por branch + PR, com CI verde nas aplicações afetadas e autorrevisão no PR. Com a CI toda verde, o agente mescla o PR (Emenda 3, 02/12/2026). Tag, Release e instalação são do usuário.
 - Mudou comportamento no Civil 3D ou no GeoAutoDocs → entregue um roteiro de teste manual curto (até 10 passos) em linguagem simples.
 - Contratos entre aplicações (contratos/REGISTRO.md) só mudam com versão e compatibilidade com o que já existe.
 - Nunca diga que testou, mesclou ou verificou algo sem evidência.
