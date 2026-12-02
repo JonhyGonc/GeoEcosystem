@@ -18,6 +18,7 @@ import {
   buildNetworkSelectionLayerId,
   buildNetworkSourceId,
   buildNetworkTileUrl,
+  clickRank,
   createNetworkLayerViews,
   fetchProjectNetworks,
   buildNetworkCatalogConfig,
@@ -515,6 +516,16 @@ describe('network layer control', () => {
     expect(buildNetworkPointLayer(anomalies)).toMatchObject({
       paint: { 'circle-color': expression, 'circle-stroke-width': 2 },
     })
+  })
+
+  it('prefers anomaly circles, then pipes, then anomaly bands when several features are under the click', () => {
+    const anomalies = { id: '71000000-0000-4000-8000-000000000001', type: 'inspection-anomalies' }
+    const pipes = { id: '61000000-0000-4000-8000-000000000001', type: 'stormwater' }
+
+    expect(clickRank(anomalies, buildNetworkPointLayerId(anomalies.id))).toBe(0)
+    expect(clickRank(pipes, buildNetworkLayerId(pipes.id))).toBe(1)
+    expect(clickRank(pipes, buildNetworkPointLayerId(pipes.id))).toBe(1)
+    expect(clickRank(anomalies, buildNetworkLayerId(anomalies.id))).toBe(2)
   })
 })
 

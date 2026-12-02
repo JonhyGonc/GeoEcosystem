@@ -298,6 +298,16 @@ export function buildNetworkSource(
   }
 }
 
+/**
+ * Prioridade do clique quando há mais de uma feição sob o ponteiro (DEC-038): o círculo de uma anomalia vem
+ * primeiro; depois o tubo e as peças; por último a faixa de anomalia em intervalo ou no trecho inteiro, que fica
+ * por cima do tubo e, sem isso, impedia de clicar nele. A faixa continua clicável onde não há tubo embaixo.
+ */
+export function clickRank(network: Pick<NetworkLayerView, 'id' | 'type'>, layerId: string): number {
+  if (!isInspectionAnomalyNetwork(network)) return 1
+  return layerId === buildNetworkLayerId(network.id) ? 2 : 0
+}
+
 export function buildNetworkLayer(
   network: NetworkLayerView,
 ): LayerSpecification {
@@ -573,14 +583,19 @@ export function installNetworkLayers(
     const features = map.queryRenderedFeatures(event.point, {
       layers: visibleLayerIds,
     })
-    const match = features.find((feature) => {
+    // O mais prioritário sob o clique (DEC-038); empate: o que está por cima.
+    let match: (typeof features)[number] | undefined
+    let matchRank = Number.POSITIVE_INFINITY
+    for (const feature of features) {
       const featureId = feature.properties?.id
-      return (
-        layerToNetwork.has(feature.layer.id) &&
-        typeof featureId === 'string' &&
-        UUID_PATTERN.test(featureId)
-      )
-    })
+      const owner = layerToNetwork.get(feature.layer.id)
+      if (!owner || typeof featureId !== 'string' || !UUID_PATTERN.test(featureId)) continue
+      const rank = clickRank(owner, feature.layer.id)
+      if (rank < matchRank) {
+        match = feature
+        matchRank = rank
+      }
+    }
     if (!match) {
       applySelection(null)
       return
