@@ -1,6 +1,6 @@
 # Exportação de Polylines e blocos para o GeoMap
 
-O comando `GEOAUTO3GEOMAPEXPORT` exporta as redes do desenho ativo para o contrato GeoMap (`*.geomap.json`), **uma rede por layer** (desde o M4.3e), cada uma no seu arquivo. A versão é a menor que aceita o arquivo: 0.3 para os blocos (pontos), 0.2 para linhas com cor de layer e 0.1 para linhas sem cor. Ele está disponível no bundle do GeoAutoEngine para Civil 3D 2024, 2025 e 2026.
+O comando `GEOAUTO3GEOMAPEXPORT` exporta as redes do desenho ativo para o contrato GeoMap (`*.geomap.json`), **uma rede por layer** (desde o M4.3e). Desde 02/12/2026 (DEC-039 do GeoMap), tudo sai num **pacote único `.geomap.zip`**: as redes em `redes/` e, quando há vídeo-inspeção recebida na sessão, as anomalias e as fotos. A versão é a menor que aceita o arquivo: 0.3 para os blocos (pontos), 0.2 para linhas com cor de layer e 0.1 para linhas sem cor. Ele está disponível no bundle do GeoAutoEngine para Civil 3D 2024, 2025 e 2026.
 
 ## Escopo desta versão
 
@@ -26,7 +26,10 @@ O comando `GEOAUTO3GEOMAPEXPORT` exporta as redes do desenho ativo para o contra
 4. Em "Selecionar por [Layers/Objetos]", pressione Enter para **Layers** e digite as layers, por exemplo `RD_*,TÊ`. O comando pega todas as linhas e blocos dessas layers no espaço do modelo. Ou escolha **Objetos** e selecione na tela.
 5. O comando lista as redes que vai criar, uma por layer. Confirme o projeto e o tipo das redes. O projeto vem da última exportação do desenho; o tipo é sugerido quando a layer pertence ao catálogo oficial do GeoAutoEngine.
 6. O EPSG aparece sozinho na linha de comando (ver "EPSG e projeto automáticos"). Só na primeira exportação de um desenho sem sistema de coordenadas ele é perguntado, por exemplo `EPSG:31982` ou só `31982`.
-7. Escolha a pasta e o nome base, por exemplo `obra.geomap.json`. Os arquivos saem como `obra-<layer>.geomap.json` e, para os blocos, `obra-<layer>-blocos.geomap.json`. Arquivos com o mesmo nome são substituídos.
+7. Escolha onde gravar o pacote, por exemplo `obra.geomap.zip`. Dentro dele:
+   - `redes/rede-<layer>.geomap.json` e, para os blocos, `redes/rede-<layer>-blocos.geomap.json`;
+   - com a inspeção recebida do GAD nesta sessão do Civil 3D: `anomalias.geomap.json` e `imagens/` (como no `GEOAUTO3VIMAPEXPORT`), com o mesmo projeto e o mesmo EPSG. Os tubos da inspeção que não estiverem na seleção geram um aviso.
+   No GeoMap, importe o `.zip` inteiro pelo botão **Importar**: as redes entram primeiro e as anomalias por último.
 8. Importe os arquivos pelo botão **Importar** do site do GeoMap (aceita vários de uma vez) ou pelo importador do terminal.
 9. **Salve o DWG** se o comando avisar que o desenho recebeu códigos novos.
 
@@ -143,7 +146,7 @@ Gera um `.geomap.zip` com as ocorrências de um relatório do GeoAutoDocs sobre 
   2. Sugere o projeto e o nome da última exportação do desenho e pega o EPSG sozinho, como o `GEOAUTO3GEOMAPEXPORT` (ver "EPSG e projeto automáticos"). A unidade é sempre metro.
   3. Monta e confere o pacote, pergunta onde gravar e grava o `.geomap.zip`. Os avisos aparecem na linha de comando (até 25) e todos vão para o log.
   4. Tubo associado sem código próprio recebe um, como na exportação das redes. Nesse caso é preciso salvar o DWG e exportar as redes de novo.
-- **Até o M5.5**, o GeoMap ainda não abre o `.zip`. Para conferir as posições, extraia o `anomalias.geomap.json` do pacote e importe-o pelo botão **Importar**: as anomalias aparecem, sem a foto.
+- **Desde 02/12/2026**, o GeoMap importa o `.zip` pelo botão **Importar** (DEC-039); as fotos ainda não. Para levar redes e anomalias juntas, use o `GEOAUTO3GEOMAPEXPORT`, que gera o pacote único.
 - **Montagem:** `InspectionMapPackageBuilder`, com a posição calculada por `InspectionMapPositioner` (M5.3), e `InspectionMapPackageWriter`. A camada Application é testada na CI; o comando, no roteiro do PC do usuário.
 - **Rede:** `<código do relatório> (anomalias)`, com tipo `inspection-anomalies` e `externalId` `gae-inspecao-<reportId>`. Fica no mesmo projeto do mapa: o projeto e o CRS são os mesmos informados no `GEOAUTO3GEOMAPEXPORT`.
 - **Feição:** uma por ocorrência, com `sourceId` = `occurrenceId`, para a reimportação atualizar sem duplicar. `sourceLayer` é a layer do tubo.

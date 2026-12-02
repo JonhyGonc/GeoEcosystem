@@ -440,15 +440,19 @@ public static class InspectionMapPackageWriter
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(openImage);
 
-        var timestamp = package.ExportedAt;
         using var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
-        var json = archive.CreateEntry(InspectionMapPackageBuilder.JsonEntryName, CompressionLevel.Optimal);
-        json.LastWriteTime = timestamp;
-        using (var stream = json.Open())
-        {
-            var bytes = new UTF8Encoding(false).GetBytes(package.Json);
-            stream.Write(bytes, 0, bytes.Length);
-        }
+        AddTo(archive, package, openImage);
+    }
+
+    /// <summary>Põe o <c>anomalias.geomap.json</c> e cada foto uma vez num pacote já aberto.</summary>
+    public static void AddTo(ZipArchive archive, InspectionMapPackage package, Func<string, Stream> openImage)
+    {
+        ArgumentNullException.ThrowIfNull(archive);
+        ArgumentNullException.ThrowIfNull(package);
+        ArgumentNullException.ThrowIfNull(openImage);
+
+        var timestamp = package.ExportedAt;
+        GeoMapPackageWriter.AddText(archive, InspectionMapPackageBuilder.JsonEntryName, package.Json, timestamp);
 
         var written = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var image in package.Images)
