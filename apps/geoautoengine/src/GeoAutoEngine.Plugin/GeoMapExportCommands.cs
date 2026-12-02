@@ -96,15 +96,30 @@ public sealed partial class GeoMapExportCommands
                     network, read, sourceCrs, units, projectExternalId, projectName, networkType, exportedAt))
                 .ToList();
 
+            // Pacote único (DEC-039, pedido do usuário em 02/12/2026): com a inspeção recebida do GAD nesta sessão,
+            // as anomalias e as fotos vão no mesmo .geomap.zip das redes, com o mesmo projeto e o mesmo EPSG.
+            var hasInspection = HasReceivedInspection(out _);
+            var anomalies = hasInspection
+                ? TryBuildAnomalies(document, editor, sourceCrs, projectExternalId, projectName, exportedAt, features)
+                : null;
+            if (!hasInspection)
+            {
+                editor.WriteMessage(
+                    "\nGeoAutoEngine: nenhuma inspeção recebida nesta sessão do Civil 3D; o pacote leva só as redes. " +
+                    "Para incluir as anomalias, envie a inspeção do GeoAutoDocs e exporte de novo.");
+            }
+
             using var dialog = new SaveFileDialog
             {
                 AddExtension = true,
-                DefaultExt = "geomap.json",
-                FileName = SafeFileName($"{projectExternalId}{GeoMapBlockRules.FileExtension}"),
-                Filter = "Contrato GeoMap (*.geomap.json)|*.geomap.json",
-                OverwritePrompt = false,
+                DefaultExt = "geomap.zip",
+                FileName = SafeFileName($"{projectExternalId}{GeoMapPackageWriter.FileExtension}"),
+                Filter = "Pacote GeoMap (*.geomap.zip)|*.geomap.zip",
+                OverwritePrompt = true,
                 RestoreDirectory = true,
-                Title = "Escolha a pasta e o nome base (cada layer vira um arquivo <nome>-<layer>.geomap.json)",
+                Title = anomalies is null
+                    ? "Salvar o pacote para o GeoMap (redes)"
+                    : "Salvar o pacote para o GeoMap (redes, anomalias e fotos)",
             };
             if (dialog.ShowDialog() != DialogResult.OK)
             {
@@ -112,22 +127,62 @@ public sealed partial class GeoMapExportCommands
                 return;
             }
 
-            // Os códigos novos são gravados antes dos arquivos: se a gravação de um arquivo falhar,
-            // os códigos já estão no desenho e a próxima exportação usa os mesmos (DEC-ECO-0003).
+            // Os códigos novos são gravados antes do arquivo: se a gravação falhar, os códigos já estão no
+            // desenho e a próxima exportação usa os mesmos (DEC-ECO-0003).
             var written = AutoCadGeoMapPolylineReader.WriteFeatureIds(document, read.PendingWrites);
+            var pipesOutsideSelection = 0;
+            if (anomalies is not null)
+            {
+                pipesOutsideSelection = anomalies.PendingWrites.Count;
+                written += AutoCadGeoMapPolylineReader.WriteFeatureIds(document, anomalies.PendingWrites);
+            }
+
+            var packagePath = dialog.FileName;
+            using (var package = File.Create(packagePath))
+            {
+                GeoMapPackageWriter.Write(
+                    package,
+                    outputs
+                        .Select(output => new GeoMapPackageDocument(
+                            GeoMapPackageWriter.NetworkEntryName(output.Network),
+                            output.Json))
+                        .ToArray(),
+                    anomalies?.Package,
+                    File.OpenRead,
+                    exportedAt);
+            }
+
             foreach (var output in outputs)
             {
-                var path = GeoMapLayerNetworks.FilePath(dialog.FileName, output.Network);
-                File.WriteAllText(path, output.Json, new UTF8Encoding(false));
                 editor.WriteMessage(
                     $"\nGeoAutoEngine: {output.Network.Features.Count} {(output.Network.IsBlocks ? "blocos" : "linhas")} " +
                     $"na rede \"{GeoMapLayerNetworks.NetworkName(output.Network)}\" (versão {output.Version}, " +
-                    $"cor {output.Color ?? "nenhuma"}) -> {path}");
+                    $"cor {output.Color ?? "nenhuma"}).");
             }
+
+            if (anomalies is not null)
+            {
+                WriteWarnings(editor, anomalies.Package.Warnings);
+                editor.WriteMessage(
+                    $"\nGeoAutoEngine: {anomalies.Package.ExportedCount} anomalia(s) e {PhotoCount(anomalies.Package)} " +
+                    "foto(s) da vídeo-inspeção no mesmo pacote.");
+                if (pipesOutsideSelection > 0)
+                {
+                    editor.WriteMessage(
+                        $"\nGeoAutoEngine: aviso: {pipesOutsideSelection} tubo(s) da inspeção não estavam na seleção; " +
+                        "as anomalias deles vão no pacote, mas esses tubos não. Selecione também essas layers.");
+                }
+
+                LogAnomalies(anomalies, packagePath);
+            }
+
+            editor.WriteMessage($"\nGeoAutoEngine: pacote -> {packagePath}" +
+                                "\nGeoAutoEngine: no GeoMap, importe esse .zip pelo botão Importar.");
 
             if (depths is not null)
             {
-                var diagnosticPath = DepthDiagnosticPath(dialog.FileName);
+                var diagnosticPath = DepthDiagnosticPath(
+                    PackageStem(packagePath) + GeoMapBlockRules.FileExtension);
                 File.WriteAllText(diagnosticPath, PipeDepthReport.DiagnosticCsv(depths), new UTF8Encoding(true));
                 editor.WriteMessage(
                     $"\nGeoAutoEngine: profundidades em {depths.PipesWithMeasurements} de {depths.Pipes.Count} linhas; " +
@@ -148,7 +203,7 @@ public sealed partial class GeoMapExportCommands
             }
 
             PluginLog.Information(
-                $"Exportação GeoMap: {read.Features.Count} feição(ões) em {outputs.Count} rede(s); " +
+                $"Exportação GeoMap: {read.Features.Count} feição(ões) em {outputs.Count} rede(s) -> {packagePath}; " +
                 $"novos={read.AssignedCount}; renovados={read.RenewedCount}; " +
                 $"fora={GeoMapBlockRules.Describe(read.SkippedBlocks)}.");
         }
@@ -433,6 +488,13 @@ public sealed partial class GeoMapExportCommands
             ? $"EPSG:{epsg}"
             : value;
     }
+
+    private static string PackageStem(string packagePath) =>
+        packagePath.EndsWith(GeoMapPackageWriter.FileExtension, StringComparison.OrdinalIgnoreCase)
+            ? packagePath.Substring(0, packagePath.Length - GeoMapPackageWriter.FileExtension.Length)
+            : Path.Combine(
+                Path.GetDirectoryName(packagePath) ?? string.Empty,
+                Path.GetFileNameWithoutExtension(packagePath));
 
     private static string SafeFileName(string value)
     {

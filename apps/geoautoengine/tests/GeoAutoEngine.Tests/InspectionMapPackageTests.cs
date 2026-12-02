@@ -103,6 +103,57 @@ public sealed class InspectionMapPackageTests
         Assert.Equal(2, CountOccurrences(package.Json, "\"foto\""));
     }
 
+    [Fact]
+    [Trait("Category", "FAST")]
+    public void SinglePackage_PutsTheNetworksFirstThenTheAnomaliesAndPhotos()
+    {
+        var package = InspectionMapPackageBuilder.Build(Request(Document()), Exists);
+        var lines = new GeoMapLayerNetwork("GF/REDE PLUVIAL", false, Array.Empty<GeoMapExportFeature>());
+        var blocks = new GeoMapLayerNetwork("GF/REDE PLUVIAL", true, Array.Empty<GeoMapExportFeature>());
+        var networks = new[]
+        {
+            new GeoMapPackageDocument(GeoMapPackageWriter.NetworkEntryName(lines), "{\"rede\":1}"),
+            new GeoMapPackageDocument(GeoMapPackageWriter.NetworkEntryName(blocks), "{\"rede\":2}"),
+        };
+        using var output = new MemoryStream();
+
+        GeoMapPackageWriter.Write(output, networks, package, path => new MemoryStream(new byte[] { 1, 2 }), package.ExportedAt);
+
+        output.Position = 0;
+        using var archive = new ZipArchive(output, ZipArchiveMode.Read);
+        Assert.Equal(
+            new[]
+            {
+                "redes/rede-GF-REDE PLUVIAL.geomap.json",
+                "redes/rede-GF-REDE PLUVIAL-blocos.geomap.json",
+                "anomalias.geomap.json",
+                "imagens/0e0c00000000400080000000000000c1.png",
+            },
+            archive.Entries.Select(entry => entry.FullName).ToArray());
+        using var reader = new StreamReader(archive.Entries[0].Open(), Encoding.UTF8);
+        Assert.Equal("{\"rede\":1}", reader.ReadToEnd());
+    }
+
+    [Fact]
+    [Trait("Category", "FAST")]
+    public void SinglePackage_WithoutInspectionCarriesOnlyTheNetworksAndRefusesDuplicateNames()
+    {
+        var lines = new GeoMapLayerNetwork("REDE", false, Array.Empty<GeoMapExportFeature>());
+        var document = new GeoMapPackageDocument(GeoMapPackageWriter.NetworkEntryName(lines), "{}");
+        using var output = new MemoryStream();
+
+        GeoMapPackageWriter.Write(output, new[] { document }, null, _ => Stream.Null, DateTimeOffset.UnixEpoch.AddYears(40));
+
+        output.Position = 0;
+        using (var archive = new ZipArchive(output, ZipArchiveMode.Read, leaveOpen: true))
+        {
+            Assert.Equal(new[] { "redes/rede-REDE.geomap.json" }, archive.Entries.Select(entry => entry.FullName).ToArray());
+        }
+
+        Assert.Throws<ArgumentException>(() => GeoMapPackageWriter.Write(
+            new MemoryStream(), new[] { document, document }, null, _ => Stream.Null, DateTimeOffset.UnixEpoch.AddYears(40)));
+    }
+
     [Theory]
     [Trait("Category", "FAST")]
     [InlineData("31982", "metre")]
