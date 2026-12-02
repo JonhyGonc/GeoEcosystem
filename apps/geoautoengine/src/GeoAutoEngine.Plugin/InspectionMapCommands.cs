@@ -98,26 +98,18 @@ public sealed partial class GeoMapExportCommands
             editor.WriteMessage(
                 $"\nGeoAutoEngine: relatório {session.ReportCode}: {associations.Count} trecho(s) com tubo, " +
                 $"{session.OccurrenceCount} ocorrência(s). Use o mesmo projeto e o mesmo CRS da exportação das redes.");
-            if (!TryPrompt(editor, "Identificador do projeto", drawingName, out var projectExternalId) ||
-                !TryPrompt(editor, "Nome do projeto", drawingName, out var projectName) ||
-                !TryPromptCrs(editor, out var sourceCrs) ||
-                !TryPrompt(
-                    editor,
-                    "Unidade (metre, foot ou us-survey-foot)",
-                    DrawingUnit(document.Database),
-                    out var unitsAnswer))
+            // EPSG e projeto automáticos; unidade sempre metro (pedido do usuário, 02/12/2026).
+            var saved = AutoCadGeoMapExportDefaults.Read(document.Database);
+            if (!TryPromptProject(editor, saved, drawingName, out var projectExternalId, out var projectName) ||
+                !TryResolveCrs(document.Database, editor, saved, out var sourceCrs))
             {
                 editor.WriteMessage("\nGeoAutoEngine: pacote de anomalias cancelado.\n");
                 return;
             }
 
-            var units = unitsAnswer.Trim().ToLowerInvariant();
-            if (!TryDrawingUnitsPerMetre(units, out var drawingUnitsPerMetre))
-            {
-                editor.WriteMessage(
-                    $"\nGeoAutoEngine: o pacote de anomalias precisa de um desenho em metros ou pés (\"{unitsAnswer}\").\n");
-                return;
-            }
+            const string units = GeoMapCoordinateSystem.Units;
+            const double drawingUnitsPerMetre = 1.0;
+            WarnIfNotMetres(document.Database, editor);
 
             var pipes = new Dictionary<Guid, InspectionMapPipe>();
             foreach (var (section, association, _) in associations)
@@ -188,11 +180,16 @@ public sealed partial class GeoMapExportCommands
                 $"\nGeoAutoEngine: {package.ExportedCount} de {package.OccurrenceCount} ocorrência(s) e {photos} foto(s) " +
                 $"no pacote -> {path}" +
                 "\nGeoAutoEngine: importe o pacote no GeoMap pelo botão Importar (a partir do M5.5).");
+            var defaultsChanged = SaveDefaults(document.Database, sourceCrs, projectExternalId, projectName);
             if (written > 0)
             {
                 editor.WriteMessage(
                     $"\nGeoAutoEngine: {written} tubo(s) receberam o código próprio. Salve o DWG e exporte as redes " +
                     "de novo (GEOAUTO3GEOMAPEXPORT) para o mapa ter esses códigos.");
+            }
+            else if (defaultsChanged)
+            {
+                editor.WriteMessage("\nGeoAutoEngine: o desenho guardou as respostas desta exportação. Salve o DWG.");
             }
 
             editor.WriteMessage("\n");
@@ -223,18 +220,6 @@ public sealed partial class GeoMapExportCommands
             editor.WriteMessage(
                 $"\nGeoAutoEngine: e mais {warnings.Count - MaximumWarningsOnCommandLine} aviso(s); todos estão no log.");
         }
-    }
-
-    private static bool TryDrawingUnitsPerMetre(string units, out double drawingUnitsPerMetre)
-    {
-        drawingUnitsPerMetre = units switch
-        {
-            "metre" => 1.0,
-            "foot" => 1 / 0.3048,
-            "us-survey-foot" => 3937d / 1200d,
-            _ => 0,
-        };
-        return drawingUnitsPerMetre > 0;
     }
 
     private static long HandleValue(string handle) =>

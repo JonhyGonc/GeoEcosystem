@@ -58,19 +58,18 @@ public sealed partial class GeoMapExportCommands
                 string.Join(", ", networks.Select(network =>
                     $"{GeoMapLayerNetworks.NetworkName(network)} ({network.Features.Count})")) + ".\n");
 
-            if (!TryPrompt(editor, "Identificador do projeto", drawingName, out var projectExternalId) ||
-                !TryPrompt(editor, "Nome do projeto", drawingName, out var projectName) ||
+            // EPSG e projeto automáticos; unidade sempre metro (pedido do usuário, 02/12/2026).
+            var saved = AutoCadGeoMapExportDefaults.Read(document.Database);
+            const string units = GeoMapCoordinateSystem.Units;
+            if (!TryPromptProject(editor, saved, drawingName, out var projectExternalId, out var projectName) ||
                 !TryPrompt(editor, "Tipo das redes", CanonicalNetworkType(inferredNetwork.NetworkId), out var networkType) ||
-                !TryPromptCrs(editor, out var sourceCrs) ||
-                !TryPrompt(
-                    editor,
-                    "Unidade (metre, foot, us-survey-foot ou degree)",
-                    DrawingUnit(document.Database),
-                    out var units))
+                !TryResolveCrs(document.Database, editor, saved, out var sourceCrs))
             {
                 editor.WriteMessage("\nGeoAutoEngine: exportação GeoMap cancelada.\n");
                 return;
             }
+
+            WarnIfNotMetres(document.Database, editor);
 
             // Profundidades dos pontos _TG (entrega 1): associadas na hora, só leitura no desenho.
             // Tipo das peças (pela tabela GEO_PECA ou pelo nome do bloco).
@@ -78,7 +77,7 @@ public sealed partial class GeoMapExportCommands
             networks = GeoMapLayerNetworks.Split(features);
 
             if (!TryAddDepthsForExport(
-                document, features, lines, units.Trim().ToLowerInvariant(), out var withDepths, out var depths))
+                document, features, lines, units, out var withDepths, out var depths))
             {
                 editor.WriteMessage("\nGeoAutoEngine: exportação GeoMap cancelada.\n");
                 return;
@@ -140,10 +139,12 @@ public sealed partial class GeoMapExportCommands
             editor.WriteMessage(
                 $"\nGeoAutoEngine: códigos novos={read.AssignedCount}; renovados por cópia/BREAK={read.RenewedCount}; " +
                 $"mantidos={read.Features.Count - written}.\n");
-            if (written > 0)
+            var defaultsChanged = SaveDefaults(document.Database, sourceCrs, projectExternalId, projectName);
+            if (written > 0 || defaultsChanged)
             {
                 editor.WriteMessage(
-                    "\nGeoAutoEngine: o desenho recebeu os códigos das feições. Salve o DWG para mantê-los.\n");
+                    "\nGeoAutoEngine: o desenho recebeu os códigos das feições ou as respostas desta exportação. " +
+                    "Salve o DWG para mantê-los.\n");
             }
 
             PluginLog.Information(
@@ -268,8 +269,99 @@ public sealed partial class GeoMapExportCommands
         return result.Status == PromptStatus.OK;
     }
 
-    // O CRS não tem valor padrão (nunca é adivinhado). Vazio ou fora do formato: pergunta de novo
-    // na hora, em vez de deixar o comando falhar depois de todas as perguntas. Esc cancela.
+    // Pedido do usuário (02/12/2026): o identificador e o nome do projeto da última exportação deste desenho
+    // viram o padrão (Enter aceita), para as redes e o pacote de anomalias caírem no mesmo projeto.
+    private static bool TryPromptProject(
+        Editor editor,
+        GeoMapExportDefaults saved,
+        string drawingName,
+        out string projectExternalId,
+        out string projectName)
+    {
+        projectName = string.Empty;
+        return TryPrompt(editor, "Identificador do projeto", saved.ProjectExternalId ?? drawingName, out projectExternalId) &&
+               TryPrompt(editor, "Nome do projeto", saved.ProjectName ?? drawingName, out projectName);
+    }
+
+    // EPSG automático (pedido do usuário, 02/12/2026), nesta ordem:
+    // 1. o sistema de coordenadas configurado no desenho (Civil 3D/Map 3D ou localização geográfica);
+    // 2. o EPSG da última exportação deste desenho;
+    // 3. só então pergunta, uma vez; a resposta fica guardada no desenho.
+    // Nada é chutado: um sistema que o GeoAutoEngine não reconhece com certeza não vira EPSG.
+    private static bool TryResolveCrs(
+        Database database,
+        Editor editor,
+        GeoMapExportDefaults saved,
+        out string sourceCrs)
+    {
+        var drawingSystems = AutoCadGeoMapExportDefaults.DrawingCoordinateSystems(database);
+        foreach (var system in drawingSystems)
+        {
+            if (GeoMapCoordinateSystem.ToEpsg(system) is { } fromDrawing)
+            {
+                sourceCrs = fromDrawing;
+                editor.WriteMessage(
+                    $"\nGeoAutoEngine: CRS {sourceCrs}, do sistema de coordenadas do desenho ({Shorten(system)}).");
+                return true;
+            }
+        }
+
+        foreach (var system in drawingSystems)
+        {
+            editor.WriteMessage(
+                $"\nGeoAutoEngine: o desenho tem o sistema de coordenadas \"{Shorten(system)}\", " +
+                "que o GeoAutoEngine não converte em EPSG.");
+        }
+
+        if (saved.SourceCrs is { } savedCrs)
+        {
+            sourceCrs = savedCrs;
+            editor.WriteMessage(
+                $"\nGeoAutoEngine: CRS {sourceCrs}, o mesmo da última exportação deste desenho. Para trocar, " +
+                "configure o sistema de coordenadas do desenho no Civil 3D.");
+            return true;
+        }
+
+        return TryPromptCrs(editor, out sourceCrs);
+    }
+
+    // A exportação considera o desenho em metros; um INSUNITS em pés provavelmente é engano e merece aviso.
+    private static void WarnIfNotMetres(Database database, Editor editor)
+    {
+        var drawingUnit = DrawingUnit(database);
+        if (drawingUnit is not null && drawingUnit != GeoMapCoordinateSystem.Units)
+        {
+            editor.WriteMessage(
+                $"\nGeoAutoEngine: aviso: o desenho está configurado em {drawingUnit} (INSUNITS), mas a exportação " +
+                "considera tudo em metros.");
+        }
+    }
+
+    private static string Shorten(string value)
+    {
+        var singleLine = value.Replace("\r", " ").Replace("\n", " ").Trim();
+        return singleLine.Length <= 80 ? singleLine : singleLine.Substring(0, 77) + "...";
+    }
+
+    // Grava no desenho as respostas usadas; devolve true quando o desenho mudou.
+    private static bool SaveDefaults(Database database, string sourceCrs, string projectExternalId, string projectName)
+    {
+        try
+        {
+            return AutoCadGeoMapExportDefaults.Write(
+                database,
+                new GeoMapExportDefaults(sourceCrs, projectExternalId, projectName));
+        }
+        catch (System.Exception exception) when (exception is not StackOverflowException and not OutOfMemoryException)
+        {
+            // Os arquivos já foram gravados; só a lembrança das respostas falhou.
+            PluginLog.Error("Respostas da exportação GeoMap no desenho", exception);
+            return false;
+        }
+    }
+
+    // Sem sistema no desenho e sem EPSG guardado: pergunta, sem valor padrão. Vazio ou fora do formato:
+    // pergunta de novo na hora, em vez de deixar o comando falhar depois de todas as perguntas. Esc cancela.
     private static bool TryPromptCrs(Editor editor, out string sourceCrs)
     {
         while (true)
