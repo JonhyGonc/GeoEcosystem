@@ -25,6 +25,9 @@ public sealed class VectorTileQuery(NpgsqlDataSource dataSource)
         tile_rows AS (
             SELECT
                 feature.id::text AS id,
+                -- M5.5: anomalias graves da vídeo-inspeção (propriedade "grave"). Nulo nas demais feições,
+                -- e o MVT não grava valor nulo: as redes de tubulação não ficam maiores.
+                CASE WHEN feature.properties ->> 'grave' = 'true' THEN true END AS severe,
                 ST_AsMVTGeom(
                     ST_Transform(feature.geometry, 3857),
                     bounds.tile_envelope,

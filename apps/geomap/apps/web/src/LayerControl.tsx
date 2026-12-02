@@ -1,4 +1,4 @@
-import type { NetworkLayerView } from './map/networkLayer'
+import { isInspectionAnomalyNetwork, type NetworkLayerView } from './map/networkLayer'
 
 interface LayerControlProps {
   readonly layers: readonly NetworkLayerView[]
@@ -14,6 +14,9 @@ export function LayerControl({
   onVisibilityChange,
 }: LayerControlProps) {
   const visibleCount = layers.filter(({ visible }) => visible).length
+  // M5.5: as anomalias da vídeo-inspeção ficam num grupo próprio, separadas das redes.
+  const networks = layers.filter((layer) => !isInspectionAnomalyNetwork(layer))
+  const anomalies = layers.filter((layer) => isInspectionAnomalyNetwork(layer))
 
   return (
     <aside className="layer-control" aria-label="Camadas de rede">
@@ -40,25 +43,48 @@ export function LayerControl({
         </button>
       </div>
 
-      <ul className="layer-control__list">
-        {layers.map((layer) => (
+      <LayerList layers={networks} onVisibilityChange={onVisibilityChange} />
+      {anomalies.length > 0 && (
+        <>
+          <h3 className="layer-control__group">Anomalias da inspeção</h3>
+          <LayerList layers={anomalies} onVisibilityChange={onVisibilityChange} />
+        </>
+      )}
+    </aside>
+  )
+}
+
+function LayerList({
+  layers,
+  onVisibilityChange,
+}: {
+  readonly layers: readonly NetworkLayerView[]
+  readonly onVisibilityChange: (networkId: string, visible: boolean) => void
+}) {
+  return (
+    <ul className="layer-control__list">
+      {layers.map((layer) => {
+        const anomaly = isInspectionAnomalyNetwork(layer)
+        return (
           <li key={layer.id} className="layer-control__item">
             <label>
               <input
                 type="checkbox"
                 checked={layer.visible}
-                onChange={(event) =>
-                  onVisibilityChange(layer.id, event.target.checked)
-                }
+                onChange={(event) => onVisibilityChange(layer.id, event.target.checked)}
               />
               <span
-                className="layer-control__swatch"
-                style={{ backgroundColor: layer.color }}
+                className={
+                  anomaly
+                    ? 'layer-control__swatch layer-control__swatch--anomaly'
+                    : 'layer-control__swatch'
+                }
+                style={anomaly ? undefined : { backgroundColor: layer.color }}
                 aria-hidden="true"
               />
               <span className="layer-control__details">
                 <strong>{layer.name}</strong>
-                <span>{layer.type}</span>
+                <span>{anomaly ? 'vermelho: grave · laranja: demais' : layer.type}</span>
               </span>
               <span
                 className={`layer-control__state layer-control__state--${layer.status.kind}`}
@@ -67,8 +93,8 @@ export function LayerControl({
               </span>
             </label>
           </li>
-        ))}
-      </ul>
-    </aside>
+        )
+      })}
+    </ul>
   )
 }

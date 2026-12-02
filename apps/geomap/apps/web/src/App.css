@@ -730,3 +730,52 @@
   color: #12364a;
   font-weight: 650;
 }
+
+/* Anomalias da vídeo-inspeção (M5.5): grupo próprio na lista de camadas e painel do clique. */
+.layer-control__group {
+  margin: 14px 0 6px;
+  color: #5a6b73;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.layer-control__swatch--anomaly {
+  border: 2px solid #ffffff;
+  background: linear-gradient(135deg, #d62828 0 50%, #f08c00 50% 100%);
+  box-shadow: 0 0 0 1px rgb(18 54 74 / 25%);
+}
+
+.selection-summary--anomaly .selection-summary__heading strong {
+  font-size: 1.02rem;
+  line-height: 1.3;
+}
+
+.selection-summary--severe {
+  border-top: 4px solid #d62828;
+}
+
+.selection-summary__badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #d62828;
+  color: #ffffff;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  vertical-align: 1px;
+}
+
+.selection-summary__description {
+  margin: 0 0 10px;
+  color: #12364a;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.selection-summary--anomaly .selection-summary__properties dd {
+  color: #12364a;
+  font-weight: 650;
+}

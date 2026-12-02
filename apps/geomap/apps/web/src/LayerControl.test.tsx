@@ -58,4 +58,26 @@ describe('LayerControl', () => {
     expect(screen.getByRole('button', { name: 'Mostrar todas' })).toBeEnabled()
     expect(screen.getByRole('checkbox', { name: /Rede 2/ })).not.toBeChecked()
   })
+
+  it('lists the inspection anomalies in their own group', () => {
+    const anomalies: NetworkLayerView = {
+      ...layer(3),
+      name: 'GF-RL-02 (anomalias)',
+      type: 'inspection-anomalies',
+    }
+    render(
+      <LayerControl
+        layers={[layer(1), anomalies]}
+        onVisibilityChange={vi.fn()}
+        onShowAll={vi.fn()}
+        onHideAll={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('heading', { name: 'Anomalias da inspeção' })).toBeInTheDocument()
+    expect(screen.getAllByRole('list')).toHaveLength(2)
+    expect(screen.getByText('vermelho: grave · laranja: demais')).toBeInTheDocument()
+    expect(screen.queryByText('inspection-anomalies')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+  })
 })
