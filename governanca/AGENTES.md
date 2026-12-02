@@ -6,7 +6,7 @@
 |---|---|---|
 | **Claude** (chat no Project "GeoEcosystem") | Coordena e implementa em todo o repositório | `JonhyGonc/GeoEcosystem`, por PR |
 | **ChatGPT** (só quando os créditos do Claude acabarem) | O mesmo papel, com o mesmo prompt | Idem |
-| **Usuário** | Requisitos de negócio, aprovação do roadmap, merges, tags, Releases, instalação nas máquinas | Todos |
+| **Usuário** | Requisitos de negócio, aprovação do roadmap, tags, Releases, instalação nas máquinas (merges: agente, com CI verde — Emenda 3) | Todos |
 
 Prompt para iniciar qualquer sessão: [`PROMPT_AGENTE_UNICO.md`](PROMPT_AGENTE_UNICO.md). Estado para retomar: [`status/ESTADO_ATUAL.md`](../status/ESTADO_ATUAL.md).
 
