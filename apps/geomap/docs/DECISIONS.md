@@ -337,6 +337,12 @@ Status: pedido do usuário em 02/12/2026, dentro do M5.5 (painel do clique). Esc
   - abaixo, "Dados do tubo", com o que o painel já mostrava.
 - **Metragem inspecionada:** o pacote do GeoAutoEngine ganhou `metragemInspecionadaM` (metragem investigada do trecho no GAD). Pacotes antigos não têm o campo e a linha some; basta exportar e importar de novo.
 - **Sem inspeção:** o painel do tubo fica como antes.
+- **Prioridade do clique** (02/12/2026, depois do teste do usuário): a faixa de anomalia em intervalo ou no trecho inteiro fica por cima do tubo e pegava todos os cliques. Agora, com mais de uma feição sob o clique, vale:
+  - o círculo de uma anomalia;
+  - depois o tubo e as peças;
+  - por último a faixa de anomalia.
+
+  A faixa só abre o painel da anomalia onde não há tubo embaixo. A descrição das ocorrências no trecho inteiro aparece no resumo do tubo.
 
 ## Decisões pendentes
 
