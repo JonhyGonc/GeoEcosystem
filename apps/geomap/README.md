@@ -174,7 +174,7 @@ gdaladdo -r average "C:\GeoMap\ortofotos\Nome do projeto.mbtiles" 2 4 8 16 32 64
 
 ### Importar pelo site
 
-Com a API e o site rodando, clique em **Importar arquivos .geomap.json** no quadro do GeoMap e escolha um ou mais arquivos, por exemplo o de linhas e o `-blocos` gerados pelo GeoAutoEngine. Cada arquivo mostra o resultado: as feições importadas ou o erro do validador. No fim, o mapa recarrega e abre o projeto importado. As regras são as mesmas do importador do terminal (DEC-033). O botão é para uso local, porque a API não tem login.
+Com a API e o site rodando, clique em **Importar .geomap.json ou .zip** no quadro do GeoMap e escolha um ou mais arquivos, por exemplo o de linhas e o `-blocos` gerados pelo GeoAutoEngine, ou o pacote `.geomap.zip` inteiro (DEC-039: redes primeiro, anomalias por último). Cada arquivo mostra o resultado: as feições importadas ou o erro do validador. No fim, o mapa recarrega e abre o projeto importado. As regras são as mesmas do importador do terminal (DEC-033). O botão é para uso local, porque a API não tem login.
 
 ### Importar um contrato GeoMap (v0.1, v0.2 ou v0.3)
 

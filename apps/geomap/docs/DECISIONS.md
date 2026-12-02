@@ -352,6 +352,15 @@ Status: pedido do usuário em 02/12/2026, dentro do M5.5 (painel do clique). Esc
 
   O GAE não muda, e os dados já importados valem sem reimportar. Isso substitui, para esse caso, o "tubo inteiro destacado" da DEC-037.
 
+## DEC-039 — Pacote único `.geomap.zip`
+
+Status: pedido do usuário em 02/12/2026 ("um pacote só"). Antes eram dois comandos no GAE, dois arquivos e duas importações, que precisavam cair no mesmo projeto. Faz parte da parte 2 do M5.5.
+
+- **GeoMap (esta etapa):** o botão Importar aceita `.zip`. O site abre o pacote no navegador, sem biblioteca nova (só `DecompressionStream`), e manda cada `.geomap.json` de dentro pelo mesmo `POST /api/imports`: as redes primeiro e a rede `inspection-anomalies` por último. Cada arquivo aparece no resultado como `pacote.zip › caminho`.
+- **GAE (próxima etapa):** o `GEOAUTO3GEOMAPEXPORT` grava um único `.geomap.zip` com as redes e, se houver inspeção carregada no desenho, as anomalias e as fotos.
+- **Fotos (`imagens/`):** ainda não são importadas; ficam para a etapa das fotos no painel da anomalia.
+- O formato de cada `.geomap.json` não muda (contrato 0.3).
+
 ## Decisões pendentes
 
 | ID provisório | Decisão | Momento esperado |
