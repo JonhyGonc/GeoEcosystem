@@ -18,6 +18,7 @@ import {
   buildNetworkSelectionLayerId,
   buildNetworkSourceId,
   buildNetworkTileUrl,
+  ANOMALY_BAND_CLICK_RADIUS_PX,
   clickRank,
   createNetworkLayerViews,
   fetchProjectNetworks,
@@ -516,6 +517,75 @@ describe('network layer control', () => {
     expect(buildNetworkPointLayer(anomalies)).toMatchObject({
       paint: { 'circle-color': expression, 'circle-stroke-width': 2 },
     })
+  })
+
+  it('opens the pipe under a wide anomaly band even when the click misses the thin pipe line', () => {
+    const anomalyNetworkId = '71000000-0000-4000-8000-000000000001'
+    const anomalyFeatureId = '72000000-0000-4000-8000-000000000001'
+    const listeners = new Map<string, Array<(event: { point?: { x: number; y: number } }) => void>>()
+    const selections: Array<SelectedNetworkFeature | null> = []
+    let atPoint: MapGeoJSONFeature[] = []
+    let inBox: MapGeoJSONFeature[] = []
+    const boxes: unknown[] = []
+    const map: NetworkMapTarget = {
+      addLayer: vi.fn(),
+      addSource: vi.fn(),
+      getLayer: () => undefined,
+      getSource: () => undefined,
+      getZoom: () => 16,
+      on: (event, listener) => {
+        listeners.set(event, [...(listeners.get(event) ?? []), listener])
+        return { unsubscribe: vi.fn() }
+      },
+      queryRenderedFeatures: (geometryOrOptions, options) => {
+        if (!options) return []
+        if (Array.isArray(geometryOrOptions)) {
+          boxes.push(geometryOrOptions)
+          return inBox
+        }
+        return atPoint
+      },
+      removeLayer: vi.fn(),
+      removeSource: vi.fn(),
+      setLayoutProperty: vi.fn(),
+      setFilter: vi.fn(),
+    }
+    const views = createNetworkLayerViews(
+      [
+        { id: networkId, name: 'Rede de drenagem', type: 'stormwater' },
+        { id: anomalyNetworkId, name: 'RL-1 (anomalias)', type: 'inspection-anomalies' },
+      ],
+      networkId,
+    )
+    const controller = installNetworkLayers(map, readyConfiguration(), views, vi.fn(), (selection) =>
+      selections.push(selection),
+    )
+    controller.setVisibility(networkId, true)
+    controller.setVisibility(anomalyNetworkId, true)
+    const click = () => listeners.get('click')?.forEach((listener) => listener({ point: { x: 100, y: 50 } }))
+    const band = renderedFeature(buildNetworkLayerId(anomalyNetworkId), anomalyFeatureId)
+    const pipe = renderedFeature(buildNetworkLayerId(networkId), networkId)
+
+    atPoint = [band]
+    inBox = [band, pipe]
+    click()
+    expect(selections.at(-1)?.networkId).toBe(networkId)
+    expect(boxes.at(-1)).toEqual([
+      [100 - ANOMALY_BAND_CLICK_RADIUS_PX, 50 - ANOMALY_BAND_CLICK_RADIUS_PX],
+      [100 + ANOMALY_BAND_CLICK_RADIUS_PX, 50 + ANOMALY_BAND_CLICK_RADIUS_PX],
+    ])
+
+    // Sem tubo por perto, a faixa abre a anomalia.
+    inBox = [band]
+    click()
+    expect(selections.at(-1)?.featureId).toBe(anomalyFeatureId)
+
+    // Clique direto no tubo: nem procura em volta.
+    const searches = boxes.length
+    atPoint = [band, pipe]
+    click()
+    expect(selections.at(-1)?.networkId).toBe(networkId)
+    expect(boxes).toHaveLength(searches)
   })
 
   it('prefers anomaly circles, then pipes, then anomaly bands when several features are under the click', () => {

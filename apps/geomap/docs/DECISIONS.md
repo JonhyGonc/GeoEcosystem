@@ -344,6 +344,8 @@ Status: pedido do usuário em 02/12/2026, dentro do M5.5 (painel do clique). Esc
 
   A faixa só abre o painel da anomalia onde não há tubo embaixo. A descrição das ocorrências no trecho inteiro aparece no resumo do tubo.
 
+  A faixa (até 18 px) é bem mais larga que o tubo (até 7 px). Por isso, um clique que cai só na faixa procura um tubo num quadrado de 10 px em volta antes de abrir a anomalia (segundo teste do usuário, 02/12/2026).
+
 ## Decisões pendentes
 
 | ID provisório | Decisão | Momento esperado |
