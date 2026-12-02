@@ -141,6 +141,7 @@ Gera um `.geomap.zip` com as ocorrências de um relatório do GeoAutoDocs sobre 
 |---|---|
 | `relatorio`, `local`, `trecho` | código do relatório, local e nome do trecho no GAD |
 | `diametroMm` | diâmetro do trecho no GAD |
+| `metragemInspecionadaM` | metragem investigada do trecho no GAD (desde 02/12/2026; o GeoMap usa no resumo do tubo, DEC-038) |
 | `descricao` | descrição efetiva (com as correções feitas no desenho) |
 | `anomalias` | lista das anomalias; o texto próprio quando há (ex.: "Outro" → texto digitado) |
 | `localizacao` | Ponto, Intervalo, Vários pontos, A partir de ou Trecho inteiro |

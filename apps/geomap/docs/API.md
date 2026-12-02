@@ -165,6 +165,39 @@ Exemplo resumido:
 
 A resposta não repete a geometria. `lengthMetres` é a extensão da linha em metros, medida sobre o elipsoide (`ST_Length` em `geography`) e arredondada em 2 casas; é `null` para pontos. O campo foi acrescentado em 30/11/2026 (DEC-036) e é opcional para quem lê. `properties` é sempre um objeto JSON, podendo estar vazio; `sourceId` e `sourceLayer` podem ser nulos. O timeout do banco é de 5 segundos. Não existe endpoint para percorrer os atributos de uma rede inteira.
 
+## Vídeo-inspeção do tubo selecionado (DEC-038)
+
+~~~http
+GET /api/projects/{projectId}/networks/{networkId}/features/{featureId}/inspection
+~~~
+
+Resumo da vídeo-inspeção mais recente do tubo, montado a partir das ocorrências das redes `inspection-anomalies` do mesmo projeto cujo `properties.featureId` é o `sourceId` do tubo. Vale só a rede de anomalias importada por último. Tubo inexistente, de outra rede ou de outro projeto retorna HTTP 404; tubo sem inspeção retorna `{"inspection": null}`.
+
+~~~json
+{
+  "inspection": {
+    "anomalyNetworkId": "71000000-0000-4000-8000-000000000001",
+    "anomalyNetworkName": "RL-EXEMPLO-001 (anomalias)",
+    "importedAt": "2026-12-02T10:00:00Z",
+    "report": "RL-EXEMPLO-001",
+    "section": "Trecho 01",
+    "location": "Rua Exemplo",
+    "investigatedMetres": 40,
+    "diameterMm": 600,
+    "occurrences": 4,
+    "severeOccurrences": 1,
+    "summary": "Acumulo de sedimentos em todo trecho filmado.",
+    "mostFrequentAnomaly": "Fissura",
+    "mostFrequentAnomalyCount": 1
+  }
+}
+~~~
+
+- `occurrences` conta ocorrências, não anomalias; `severeOccurrences`, as marcadas como graves.
+- `summary` junta as descrições das ocorrências em "Trecho inteiro"; é `null` quando não há, e então vale `mostFrequentAnomaly` (empate: a que aparece primeiro).
+- `investigatedMetres` só vem de pacotes exportados a partir de 02/12/2026 (`metragemInspecionadaM`).
+- Lê no máximo 5.000 ocorrências por tubo; o timeout do banco é de 5 segundos.
+
 ## Consulta espacial por região
 
 ~~~http

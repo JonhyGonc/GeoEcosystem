@@ -11,7 +11,8 @@ public sealed class InspectionMapPackageTests
 {
     private const string PhotoPath = @"C:\GeoAutoDocs\capturas\c1.png";
     private const string MissingPhotoPath = @"C:\GeoAutoDocs\capturas\apagada.png";
-    private const string FeatureId = "11111111-2222-4333-8444-555555555555";
+    // O tubo de exemplo que a CI do GeoMap importa (contracts/geomap/0.1/examples/valid-geoautoengine-polyline).
+    private const string FeatureId = "7c1e4b2a-3d5f-4a6b-9c8d-0e1f2a3b4c5d";
 
     private static readonly Guid ReportId = Guid.Parse("0e0c0000-0000-4000-8000-0000000000a1");
     private static readonly Guid SectionWithPipe = Guid.Parse("0e0c0000-0000-4000-8000-0000000000b1");
@@ -149,7 +150,7 @@ public sealed class InspectionMapPackageTests
         VideoInspectionSession? session = null) => new(
         "EPSG:31982",
         "metre",
-        "projeto-exemplo",
+        "project-001",
         "Projeto exemplo",
         new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero),
         session ?? VideoInspectionSessionMapper.Map(document),

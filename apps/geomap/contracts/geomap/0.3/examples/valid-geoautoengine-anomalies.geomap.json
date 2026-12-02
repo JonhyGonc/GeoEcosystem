@@ -4,7 +4,7 @@
   "sourceCrs": "EPSG:31982",
   "units": "metre",
   "project": {
-    "externalId": "projeto-exemplo",
+    "externalId": "project-001",
     "name": "Projeto exemplo"
   },
   "network": {
@@ -30,6 +30,7 @@
         "local": "Rua Exemplo",
         "trecho": "Trecho 01",
         "diametroMm": 600,
+        "metragemInspecionadaM": 40,
         "descricao": "Fissura a 12,5 metros do inicio da filmagem (grave).",
         "anomalias": [
           "Fissura"
@@ -39,7 +40,7 @@
         "grave": true,
         "gravacaoInterrompida": false,
         "tempoVideo": "00:01:10",
-        "featureId": "11111111-2222-4333-8444-555555555555",
+        "featureId": "7c1e4b2a-3d5f-4a6b-9c8d-0e1f2a3b4c5d",
         "foto": "imagens/0e0c00000000400080000000000000c1.png"
       }
     },
@@ -65,6 +66,7 @@
         "local": "Rua Exemplo",
         "trecho": "Trecho 01",
         "diametroMm": 600,
+        "metragemInspecionadaM": 40,
         "descricao": "Deslocamento das juntas entre 20 e 30 metros do inicio da filmagem.",
         "anomalias": [
           "Deslocamento das juntas"
@@ -74,7 +76,7 @@
         "metragemFinalM": 30,
         "grave": false,
         "gravacaoInterrompida": false,
-        "featureId": "11111111-2222-4333-8444-555555555555"
+        "featureId": "7c1e4b2a-3d5f-4a6b-9c8d-0e1f2a3b4c5d"
       }
     },
     {
@@ -103,6 +105,7 @@
         "local": "Rua Exemplo",
         "trecho": "Trecho 01",
         "diametroMm": 600,
+        "metragemInspecionadaM": 40,
         "descricao": "Acumulo de sedimentos em todo trecho filmado.",
         "anomalias": [
           "Acumulo de sedimentos"
@@ -112,7 +115,7 @@
         "metragemFinalM": 40,
         "grave": false,
         "gravacaoInterrompida": false,
-        "featureId": "11111111-2222-4333-8444-555555555555"
+        "featureId": "7c1e4b2a-3d5f-4a6b-9c8d-0e1f2a3b4c5d"
       }
     },
     {
@@ -137,6 +140,7 @@
         "local": "Rua Exemplo",
         "trecho": "Trecho 01",
         "diametroMm": 600,
+        "metragemInspecionadaM": 40,
         "descricao": "Contribuicao a 5 e a 45 metros do inicio da filmagem, interrompendo a gravacao.",
         "anomalias": [
           "Contribuicao"
@@ -149,7 +153,7 @@
         "ajustadoNaPonta": true,
         "grave": false,
         "gravacaoInterrompida": true,
-        "featureId": "11111111-2222-4333-8444-555555555555"
+        "featureId": "7c1e4b2a-3d5f-4a6b-9c8d-0e1f2a3b4c5d"
       }
     }
   ]

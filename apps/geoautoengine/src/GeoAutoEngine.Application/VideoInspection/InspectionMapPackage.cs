@@ -234,6 +234,11 @@ public static class InspectionMapPackageBuilder
             writer.WriteNumber("diametroMm", diameter);
         }
 
+        if (section.InvestigatedMeters is { } investigated)
+        {
+            writer.WriteNumber("metragemInspecionadaM", investigated);
+        }
+
         WriteText(writer, "descricao", occurrence.EffectiveDescription);
         var anomalies = AnomalyLabels(original);
         if (anomalies.Count > 0)
