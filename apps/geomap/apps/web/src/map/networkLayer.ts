@@ -10,6 +10,7 @@ import {
   pickClosest,
   screenPaths,
   type ClickCandidate,
+  type ClickGeometry,
   type ZoomStops,
 } from './clickPicking'
 
@@ -626,7 +627,7 @@ export function installNetworkLayers(
       candidates.push({
         item: feature,
         // Sem projeção (testes antigos), todos contam como sob o ponteiro e vale a ordem na tela.
-        paths: project ? screenPaths(feature.geometry, project) : [[{ x, y }]],
+        paths: project ? screenPaths(feature.geometry as unknown as ClickGeometry, project) : [[{ x, y }]],
         ...clickShape(owner, feature.layer.id, zoom),
       })
     }
