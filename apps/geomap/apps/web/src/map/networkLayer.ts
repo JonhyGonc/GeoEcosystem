@@ -136,6 +136,7 @@ export interface NetworkMapTarget {
   queryRenderedFeatures(
     geometryOrOptions:
       | { readonly x: number; readonly y: number }
+      | [[number, number], [number, number]]
       | { layers: string[] },
     options?: { layers: string[] },
   ): MapGeoJSONFeature[]
@@ -305,8 +306,12 @@ export function buildNetworkSource(
  */
 export function clickRank(network: Pick<NetworkLayerView, 'id' | 'type'>, layerId: string): number {
   if (!isInspectionAnomalyNetwork(network)) return 1
-  return layerId === buildNetworkLayerId(network.id) ? 2 : 0
+  return layerId === buildNetworkLayerId(network.id) ? ANOMALY_BAND_RANK : 0
 }
+
+const ANOMALY_BAND_RANK = 2
+/** Metade da largura máxima da faixa de anomalia (18 px), com folga. */
+export const ANOMALY_BAND_CLICK_RADIUS_PX = 10
 
 export function buildNetworkLayer(
   network: NetworkLayerView,
@@ -580,22 +585,36 @@ export function installNetworkLayers(
       return
     }
 
-    const features = map.queryRenderedFeatures(event.point, {
-      layers: visibleLayerIds,
-    })
-    // O mais prioritário sob o clique (DEC-038); empate: o que está por cima.
-    let match: (typeof features)[number] | undefined
-    let matchRank = Number.POSITIVE_INFINITY
-    for (const feature of features) {
-      const featureId = feature.properties?.id
-      const owner = layerToNetwork.get(feature.layer.id)
-      if (!owner || typeof featureId !== 'string' || !UUID_PATTERN.test(featureId)) continue
-      const rank = clickRank(owner, feature.layer.id)
-      if (rank < matchRank) {
-        match = feature
-        matchRank = rank
+    const pickBest = (features: MapGeoJSONFeature[]) => {
+      // O mais prioritário (DEC-038); empate: o que está por cima.
+      let best: { feature: MapGeoJSONFeature; rank: number } | null = null
+      for (const feature of features) {
+        const featureId = feature.properties?.id
+        const owner = layerToNetwork.get(feature.layer.id)
+        if (!owner || typeof featureId !== 'string' || !UUID_PATTERN.test(featureId)) continue
+        const rank = clickRank(owner, feature.layer.id)
+        if (!best || rank < best.rank) best = { feature, rank }
       }
+      return best
     }
+
+    let best = pickBest(map.queryRenderedFeatures(event.point, { layers: visibleLayerIds }))
+    // A faixa de anomalia é bem mais larga que o tubo: quem clica nela quer o tubo que está no meio.
+    // Procura o tubo num quadrado do tamanho da faixa antes de abrir a anomalia.
+    if (best && best.rank === ANOMALY_BAND_RANK) {
+      const { x, y } = event.point
+      const near = pickBest(
+        map.queryRenderedFeatures(
+          [
+            [x - ANOMALY_BAND_CLICK_RADIUS_PX, y - ANOMALY_BAND_CLICK_RADIUS_PX],
+            [x + ANOMALY_BAND_CLICK_RADIUS_PX, y + ANOMALY_BAND_CLICK_RADIUS_PX],
+          ],
+          { layers: visibleLayerIds },
+        ),
+      )
+      if (near && near.rank < ANOMALY_BAND_RANK) best = near
+    }
+    const match = best?.feature
     if (!match) {
       applySelection(null)
       return
