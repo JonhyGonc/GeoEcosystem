@@ -10,6 +10,10 @@ import {
   fetchFeatureDetails,
   type FeatureDetailsState,
 } from './api/featureDetails'
+import {
+  fetchFeatureInspection,
+  type FeatureInspectionState,
+} from './api/featureInspection'
 import { fetchOrthophoto } from './api/orthophoto'
 import {
   fetchProjectLocation,
@@ -27,6 +31,7 @@ import {
   createNetworkLayerViews,
   fetchProjectNetworks,
   installNetworkLayers,
+  isInspectionAnomalyNetwork,
   networkConfiguration,
   summarizeNetworkLayers,
   type NetworkConfiguration,
@@ -98,6 +103,9 @@ function App({
     kind: 'idle',
   })
   const [detailsRevision, setDetailsRevision] = useState(0)
+  const [featureInspection, setFeatureInspection] = useState<FeatureInspectionState>({
+    kind: 'idle',
+  })
   // Importação pelo site (M4.5): cada importação recarrega o catálogo e as redes, e abre o projeto importado.
   const [dataRevision, setDataRevision] = useState(0)
   const importedProjectId = useRef<string | null>(null)
@@ -298,6 +306,7 @@ function App({
     layerController.current = null
     setSelectedFeature(null)
     setFeatureDetails({ kind: 'idle' })
+    setFeatureInspection({ kind: 'idle' })
     setLayers([])
     setNetworkStatus(LOADING_LAYERS_STATUS)
     if (!catalogConfig) return
@@ -330,6 +339,7 @@ function App({
           (selection) => {
             setSelectedFeature(selection)
             setFeatureDetails(selection ? { kind: 'loading' } : { kind: 'idle' })
+            setFeatureInspection({ kind: 'idle' })
           },
         )
       })
@@ -375,6 +385,34 @@ function App({
             error instanceof Error
               ? error.message
               : 'Não foi possível carregar os atributos',
+        })
+      })
+
+    return () => abortController.abort()
+  }, [catalogConfig, detailsRevision, selectedFeature])
+
+  // Vídeo-inspeção do tubo (DEC-038): só para elementos que não são anomalias; falha não esconde os dados do tubo.
+  // O estado volta a 'idle' na troca de seleção (callback do mapa), não aqui.
+  useEffect(() => {
+    if (
+      !selectedFeature ||
+      !catalogConfig ||
+      isInspectionAnomalyNetwork({ type: selectedFeature.networkType })
+    ) {
+      return
+    }
+
+    const abortController = new AbortController()
+    void fetchFeatureInspection(catalogConfig, selectedFeature, abortController.signal)
+      .then((inspection) => {
+        if (abortController.signal.aborted) return
+        setFeatureInspection({ kind: 'ready', inspection })
+      })
+      .catch((error: unknown) => {
+        if (abortController.signal.aborted) return
+        setFeatureInspection({
+          kind: 'error',
+          message: error instanceof Error ? error.message : 'Inspeção indisponível',
         })
       })
 
@@ -491,6 +529,7 @@ function App({
         <SelectionSummary
           selection={selectedFeature}
           detailsState={featureDetails}
+          inspectionState={featureInspection}
           presentation={presentation.enabled}
           onClear={() => layerController.current?.clearSelection()}
           onRetry={() => {

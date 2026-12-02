@@ -1,5 +1,6 @@
 using GeoMap.Api;
 using GeoMap.Api.FeatureDetails;
+using GeoMap.Api.FeatureInspection;
 using GeoMap.Api.Imports;
 using GeoMap.Api.Orthophotos;
 using GeoMap.Api.Networks;
@@ -34,6 +35,7 @@ builder.Services.AddScoped<ProjectCatalogQuery>();
 builder.Services.AddScoped<ProjectExtentQuery>();
 builder.Services.AddScoped<NetworkCatalogQuery>();
 builder.Services.AddScoped<FeatureDetailsQuery>();
+builder.Services.AddScoped<FeatureInspectionQuery>();
 builder.Services.AddSingleton<IGeoMapImportStore, PostgresGeoMapImportStore>();
 builder.Services
     .AddOptions<OrthophotoOptions>()
@@ -56,6 +58,7 @@ app.MapVectorTileEndpoints();
 app.MapProjectCatalogEndpoints();
 app.MapNetworkCatalogEndpoints();
 app.MapFeatureDetailsEndpoints();
+app.MapFeatureInspectionEndpoints();
 app.MapImportEndpoints();
 app.MapOrthophotoEndpoints();
 

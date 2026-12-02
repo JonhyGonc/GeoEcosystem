@@ -1,5 +1,7 @@
 import type { SelectedNetworkFeature } from './map/networkLayer'
 import type { FeatureDetailsState } from './api/featureDetails'
+import type { FeatureInspectionState } from './api/featureInspection'
+import { presentInspection } from './inspectionPresentation'
 import { presentAnomaly } from './anomalyPresentation'
 import { summarizeDepthMeasurements } from './depthSummary'
 import {
@@ -16,6 +18,8 @@ interface SelectionSummaryProps {
   readonly onRetry: () => void
   /** Modo apresentação: só os dados que o cliente entende, sem IDs nem campos do CAD. */
   readonly presentation?: boolean
+  /** Vídeo-inspeção mais recente do tubo (DEC-038); só para elementos que não são anomalias. */
+  readonly inspectionState?: FeatureInspectionState
 }
 
 export function SelectionSummary({
@@ -24,6 +28,7 @@ export function SelectionSummary({
   onClear,
   onRetry,
   presentation = false,
+  inspectionState = { kind: 'idle' },
 }: SelectionSummaryProps) {
   if (isInspectionAnomalyNetwork({ type: selection.networkType })) {
     return (
@@ -37,6 +42,22 @@ export function SelectionSummary({
     )
   }
 
+  const inspection =
+    inspectionState.kind === 'ready' && inspectionState.inspection
+      ? presentInspection(inspectionState.inspection, {
+          networkType: selection.networkType,
+          networkName: selection.networkName,
+          sourceLayer: detailsState.kind === 'ready' ? detailsState.details.sourceLayer : null,
+        })
+      : null
+  const inspectionBlock = inspection && (
+    <>
+      <InspectionBlock inspection={inspection} />
+      <h3 className="selection-summary__pipe-heading">Dados do tubo</h3>
+    </>
+  )
+  const withInspection = inspection ? ' selection-summary--with-inspection' : ''
+
   if (presentation) {
     const presented = presentFeature(
       selection,
@@ -44,10 +65,11 @@ export function SelectionSummary({
     )
     return (
       <aside
-        className="selection-summary selection-summary--presentation"
+        className={`selection-summary selection-summary--presentation${withInspection}`}
         aria-label="Elemento selecionado"
         aria-live="polite"
       >
+        {inspectionBlock}
         <div className="selection-summary__heading">
           <span
             className="selection-summary__swatch"
@@ -80,10 +102,11 @@ export function SelectionSummary({
 
   return (
     <aside
-      className="selection-summary"
+      className={`selection-summary${withInspection}`}
       aria-label="Elemento selecionado"
       aria-live="polite"
     >
+      {inspectionBlock}
       <div className="selection-summary__heading">
         <span
           className="selection-summary__swatch"
@@ -117,6 +140,38 @@ export function SelectionSummary({
         Limpar seleção
       </button>
     </aside>
+  )
+}
+
+// Vídeo-inspeção do tubo (DEC-038): na ordem pedida pelo usuário — título, trecho, resumo entre traços e os dados.
+function InspectionBlock({
+  inspection,
+}: {
+  readonly inspection: ReturnType<typeof presentInspection>
+}) {
+  return (
+    <section className="selection-summary__inspection" aria-label="Vídeo inspeção">
+      <span className="selection-summary__eyebrow">{inspection.title}</span>
+      {inspection.section && <strong className="selection-summary__section">{inspection.section}</strong>}
+      {inspection.summary && (
+        <p className="selection-summary__inspection-summary">{inspection.summary}</p>
+      )}
+      <dl className="selection-summary__properties selection-summary__inspection-data">
+        {inspection.rows.map((row) => (
+          <Detail key={row.label} label={row.label} value={row.value} />
+        ))}
+        <div>
+          <dt>Quantidade de anomalias</dt>
+          <dd>
+            {inspection.occurrences}
+            {inspection.severe && (
+              <span className="selection-summary__severe-count">{inspection.severe}</span>
+            )}
+          </dd>
+        </div>
+        {inspection.report && <Detail label="Relatório" value={inspection.report} />}
+      </dl>
+    </section>
   )
 }
 

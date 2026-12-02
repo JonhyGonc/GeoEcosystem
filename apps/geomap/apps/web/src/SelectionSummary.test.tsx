@@ -243,4 +243,79 @@ describe('SelectionSummary', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Limpar seleção' }))
     expect(onClear).toHaveBeenCalledOnce()
   })
+
+  it('puts the pipe inspection first and the pipe data below it in both modes', () => {
+    const details = {
+      projectId: '60000000-0000-4000-8000-000000000001',
+      id: selection.featureId,
+      networkId: selection.networkId,
+      networkName: selection.networkName,
+      networkType: selection.networkType,
+      sourceId: '6fa7ed60-edfc-43a5-ad09-0da9f1e25e51',
+      sourceLayer: 'GF-REDE PLUVIAL',
+      sourceType: 'Polyline',
+      createdAt: '2026-12-01T19:56:34Z',
+      lengthMetres: 40.2,
+      properties: { material: 'PEAD' },
+    }
+    const inspectionState = {
+      kind: 'ready' as const,
+      inspection: {
+        anomalyNetworkId: '71000000-0000-4000-8000-000000000001',
+        anomalyNetworkName: 'GF-RL-02 (anomalias)',
+        importedAt: '2026-12-02T10:00:00Z',
+        report: 'GF-RL-02-EP01-02-530.26-008',
+        section: 'TRECHO 05',
+        location: 'RUA RIO DO MORRO',
+        investigatedMetres: 40,
+        diameterMm: 600,
+        occurrences: 5,
+        severeOccurrences: 2,
+        summary: 'Deslocamento das juntas em todo trecho filmado.',
+        mostFrequentAnomaly: 'Fissura',
+        mostFrequentAnomalyCount: 2,
+      },
+    }
+
+    for (const presentation of [false, true]) {
+      render(
+        <SelectionSummary
+          selection={selection}
+          detailsState={{ kind: 'ready', details }}
+          inspectionState={inspectionState}
+          presentation={presentation}
+          onClear={vi.fn()}
+          onRetry={vi.fn()}
+        />,
+      )
+
+      const block = screen.getByLabelText('Vídeo inspeção')
+      expect(block).toHaveTextContent('Vídeo inspeção robotizada de redes de drenagem pluvial')
+      expect(block).toHaveTextContent('TRECHO 05')
+      expect(block).toHaveTextContent('Deslocamento das juntas em todo trecho filmado.')
+      expect(block).toHaveTextContent('RUA RIO DO MORRO')
+      expect(block).toHaveTextContent('40 m')
+      expect(block).toHaveTextContent('600 mm')
+      expect(screen.getByText('2 graves')).toHaveClass('selection-summary__severe-count')
+      expect(block).toHaveTextContent('GF-RL-02-EP01-02-530.26-008')
+      const pipeHeading = screen.getByText('Dados do tubo')
+      expect(block.compareDocumentPosition(pipeHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      cleanup()
+    }
+  })
+
+  it('keeps the usual panel when the pipe has no inspection', () => {
+    render(
+      <SelectionSummary
+        selection={selection}
+        detailsState={{ kind: 'loading' }}
+        inspectionState={{ kind: 'ready', inspection: null }}
+        onClear={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByLabelText('Vídeo inspeção')).not.toBeInTheDocument()
+    expect(screen.queryByText('Dados do tubo')).not.toBeInTheDocument()
+  })
 })

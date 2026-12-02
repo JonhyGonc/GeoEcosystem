@@ -779,3 +779,68 @@
   color: #12364a;
   font-weight: 650;
 }
+
+/* Vídeo-inspeção do tubo (DEC-038) */
+.selection-summary--with-inspection {
+  width: min(420px, calc(100% - 40px));
+}
+
+.selection-summary__inspection {
+  margin-bottom: 14px;
+}
+
+.selection-summary__inspection .selection-summary__eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  line-height: 1.35;
+}
+
+.selection-summary__section {
+  display: block;
+  color: #12364a;
+  font-size: 1.08rem;
+}
+
+.selection-summary__inspection-summary {
+  margin: 10px 0 0;
+  padding: 9px 0;
+  border-top: 1px solid #d9e7eb;
+  border-bottom: 1px solid #d9e7eb;
+  color: #12364a;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.selection-summary__inspection-data {
+  border-top: 0;
+}
+
+.selection-summary__inspection-data dd {
+  color: #12364a;
+  font-weight: 650;
+}
+
+.selection-summary__severe-count {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #d62828;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.selection-summary__pipe-heading {
+  margin: 0 0 10px;
+  padding-top: 12px;
+  border-top: 2px solid #d9e7eb;
+  color: #5b7785;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.selection-summary--with-inspection > .selection-summary__heading strong {
+  font-size: 0.92rem;
+}

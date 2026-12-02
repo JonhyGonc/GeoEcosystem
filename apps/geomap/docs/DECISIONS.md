@@ -324,6 +324,20 @@ Status: M5.5, parte 1 (01/12/2026). O usuário testou a rede de anomalias do M5.
   - os códigos internos ficam escondidos.
 - **Fica para a parte 2 do M5.5:** importar o `.geomap.zip`, guardar as fotos e mostrar a foto no painel.
 
+## DEC-038 — Resumo da vídeo-inspeção ao clicar no tubo
+
+Status: pedido do usuário em 02/12/2026, dentro do M5.5 (painel do clique). Escolhas do usuário: contar **ocorrências**; mostrar **inspeção + dados do tubo**; em reinspeção, **só a mais recente**.
+
+- **Ligação tubo ↔ inspeção:** as anomalias guardam em `featureId` o código próprio do tubo, que é o `sourceId` do tubo no GeoMap. A API procura, no mesmo projeto, as redes `inspection-anomalies` com ocorrências desse tubo e usa a importada por último.
+- **Painel do tubo**, nesta ordem e igual nos dois modos:
+  - "Vídeo inspeção robotizada de redes de drenagem pluvial" (ou "de esgoto"), pelo tipo da rede do tubo ou, se o tipo não disser, pelo nome da rede ou da layer;
+  - o trecho;
+  - entre traços, a descrição das ocorrências em todo o trecho filmado; quando não há, "Anomalia mais frequente: X (N ocorrências)";
+  - local, metragem inspecionada, diâmetro, quantidade de anomalias (ocorrências) com as graves em vermelho, e relatório;
+  - abaixo, "Dados do tubo", com o que o painel já mostrava.
+- **Metragem inspecionada:** o pacote do GeoAutoEngine ganhou `metragemInspecionadaM` (metragem investigada do trecho no GAD). Pacotes antigos não têm o campo e a linha some; basta exportar e importar de novo.
+- **Sem inspeção:** o painel do tubo fica como antes.
+
 ## Decisões pendentes
 
 | ID provisório | Decisão | Momento esperado |

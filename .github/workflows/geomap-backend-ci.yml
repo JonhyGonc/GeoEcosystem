@@ -279,6 +279,17 @@ jobs:
             'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
             < tests/integration/verify-block-points-import.sql
 
+      - name: Import GeoAutoEngine inspection anomalies example
+        env:
+          GEOMAP_DB_CONNECTION_STRING: Host=localhost;Port=5432;Database=geomap;Username=geomap;Password=change-me-local-only
+        run: |
+          dotnet run \
+            --project tools/importer/GeoMap.Importer/GeoMap.Importer.csproj \
+            --configuration Release \
+            --no-build \
+            -- \
+            --file contracts/geomap/0.3/examples/valid-geoautoengine-anomalies.geomap.json
+
       - name: Import and verify GeoMap SMALL contract
         shell: bash
         env:
@@ -459,6 +470,9 @@ jobs:
 
       - name: Verify selected feature details API
         run: tests/integration/verify-feature-details-api.sh http://localhost:8080
+
+      - name: Verify pipe inspection summary API
+        run: tests/integration/verify-feature-inspection-api.sh http://localhost:8080
 
       - name: Verify selected feature details with LARGE
         run: tests/integration/verify-feature-details-large.sh http://localhost:8080
