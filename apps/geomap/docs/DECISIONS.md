@@ -337,14 +337,10 @@ Status: pedido do usuário em 02/12/2026, dentro do M5.5 (painel do clique). Esc
   - abaixo, "Dados do tubo", com o que o painel já mostrava.
 - **Metragem inspecionada:** o pacote do GeoAutoEngine ganhou `metragemInspecionadaM` (metragem investigada do trecho no GAD). Pacotes antigos não têm o campo e a linha some; basta exportar e importar de novo.
 - **Sem inspeção:** o painel do tubo fica como antes.
-- **Prioridade do clique** (02/12/2026, depois do teste do usuário): a faixa de anomalia em intervalo ou no trecho inteiro fica por cima do tubo e pegava todos os cliques. Agora, com mais de uma feição sob o clique, vale:
-  - o círculo de uma anomalia;
-  - depois o tubo e as peças;
-  - por último a faixa de anomalia.
-
-  A faixa só abre o painel da anomalia onde não há tubo embaixo. A descrição das ocorrências no trecho inteiro aparece no resumo do tubo.
-
-  A faixa (até 18 px) é bem mais larga que o tubo (até 7 px). Por isso, um clique que cai só na faixa procura um tubo num quadrado de 10 px em volta antes de abrir a anomalia (segundo teste do usuário, 02/12/2026).
+- **Escolha do clique** (02/12/2026, depois de três testes do usuário; substitui a prioridade fixa por tipo, que fazia uma bolinha "roubar" o clique de outra):
+  - vale o elemento desenhado mais perto do ponteiro, medido até a borda do desenho (raio do círculo, meia largura da linha, com as mesmas larguras do estilo);
+  - há uma folga de 5 px, para não exigir pontaria em linha fina;
+  - quando o clique cai dentro de mais de um desenho, fica o que está por cima na tela (bolinha de anomalia, faixa de anomalia, peça, tubo) e, depois, o de centro mais perto.
 - **Anomalia de trecho inteiro fica só no tubo** (pedido do usuário, 02/12/2026). Nesse projeto todos os tubos têm "deslocamento das juntas em todo trecho filmado", e a faixa pintava a rede inteira. Agora:
   - as ocorrências em "Trecho inteiro" não são mais desenhadas: ficam fora do tile das redes de anomalias e não podem ser clicadas;
   - a descrição delas aparece entre os traços do resumo do tubo, como antes;
