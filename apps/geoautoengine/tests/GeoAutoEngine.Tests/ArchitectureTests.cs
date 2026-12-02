@@ -105,6 +105,7 @@ public sealed class ArchitectureTests
                 "GEOAUTO3VIEDITOCCURRENCE",
                 "GEOAUTO3VIEXPORTCORRECTIONS",
                 "GEOAUTO3VIIMPORT",
+                "GEOAUTO3VIMAPEXPORT",
                 "GEOAUTO3VIREMOVEASSOCIATION",
                 "GEOAUTO3VIRESTOREOCCURRENCE",
                 "GEOAUTO3VISYNC",

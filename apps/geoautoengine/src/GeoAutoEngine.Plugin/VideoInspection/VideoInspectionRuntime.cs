@@ -27,6 +27,12 @@ internal static class VideoInspectionRuntime
 
     internal static VideoInspectionSession? CurrentSession { get; private set; }
 
+    /// <summary>
+    /// Documento recebido do GAD que deu origem à <see cref="CurrentSession"/>. Guarda o que a sessão não guarda:
+    /// nomes das anomalias e evidências com o caminho da foto (GADX 1.2), usados no pacote do mapa (M5.4).
+    /// </summary>
+    internal static InspectionExchangeDocument? CurrentDocument { get; private set; }
+
     internal static void Initialize(string targetHostVersion)
     {
         if (_server is not null)
@@ -56,6 +62,7 @@ internal static class VideoInspectionRuntime
         _restoredReportId = null;
         _restoringAssociations = false;
         CurrentSession = null;
+        CurrentDocument = null;
         while (Inbox.TryDequeue(out _))
         {
         }
@@ -410,6 +417,7 @@ internal static class VideoInspectionRuntime
         }
 
         CurrentSession = session;
+        CurrentDocument = document;
         GeoAutoEnginePalette.UpdateVideoInspectionSession(session, source);
         using (VideoInspectionPerformanceProbe.Measure("Import bookkeeping/log"))
         {
