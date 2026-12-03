@@ -200,6 +200,15 @@ Resumo da vídeo-inspeção mais recente do tubo, montado a partir das ocorrênc
 - `investigatedMetres` só vem de pacotes exportados a partir de 02/12/2026 (`metragemInspecionadaM`).
 - Lê no máximo 5.000 ocorrências por tubo; o timeout do banco é de 5 segundos.
 
+## Fotos das anomalias (DEC-040)
+
+~~~http
+PUT /api/projects/{projectId}/inspection-images/{fileName}
+GET /api/projects/{projectId}/inspection-images/{fileName}
+~~~
+
+`fileName` é o nome da foto no pacote `.geomap.zip`, sem a pasta `imagens/`: 32 letras e números minúsculos (o `captureId` sem hífens) mais `.png`, `.jpg` ou `.jpeg`. O `PUT` recebe a imagem crua no corpo (até 20 MiB), confere a assinatura PNG/JPG e grava na pasta do projeto, substituindo a anterior: HTTP 204. Erros: 400 (`GMI_NAME_INVALID`, `GMI_CONTENT_INVALID`), 404 (projeto inexistente), 413 (`GMI_TOO_LARGE`) e 503 (`GMI_STORAGE_NOT_CONFIGURED`), com `{"code", "message"}`. O `GET` devolve a foto com `image/png` ou `image/jpeg` e `Cache-Control: private, max-age=86400`, ou 404.
+
 ## Consulta espacial por região
 
 ~~~http

@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import type { SelectedNetworkFeature } from './map/networkLayer'
+import { photoFileName } from './api/inspectionImages'
 import type { FeatureDetailsState } from './api/featureDetails'
 import type { FeatureInspectionState } from './api/featureInspection'
 import { presentInspection } from './inspectionPresentation'
@@ -20,6 +22,8 @@ interface SelectionSummaryProps {
   readonly presentation?: boolean
   /** Vídeo-inspeção mais recente do tubo (DEC-038); só para elementos que não são anomalias. */
   readonly inspectionState?: FeatureInspectionState
+  /** Endereço da foto de uma anomalia pelo nome do arquivo (M5.5, DEC-040). */
+  readonly photoUrl?: (fileName: string) => string
 }
 
 export function SelectionSummary({
@@ -29,11 +33,13 @@ export function SelectionSummary({
   onRetry,
   presentation = false,
   inspectionState = { kind: 'idle' },
+  photoUrl,
 }: SelectionSummaryProps) {
   if (isInspectionAnomalyNetwork({ type: selection.networkType })) {
     return (
       <AnomalySummary
         fallbackTitle={selection.networkName}
+        photoUrl={photoUrl}
         detailsState={detailsState}
         onClear={onClear}
         onRetry={onRetry}
@@ -209,7 +215,9 @@ function AnomalySummary({
   onClear,
   onRetry,
   presentation,
+  photoUrl,
 }: {
+  readonly photoUrl?: (fileName: string) => string
   readonly fallbackTitle: string
   readonly detailsState: FeatureDetailsState
   readonly onClear: () => void
@@ -219,6 +227,8 @@ function AnomalySummary({
   const anomaly =
     detailsState.kind === 'ready' ? presentAnomaly(detailsState.details.properties) : null
   const severe = anomaly?.severe === true
+  const photo =
+    detailsState.kind === 'ready' && photoUrl ? photoFileName(detailsState.details.properties.foto) : null
   return (
     <aside
       className={
@@ -245,6 +255,7 @@ function AnomalySummary({
       </div>
       {anomaly ? (
         <section className="selection-summary__attributes" aria-label="Informações">
+          {photo && photoUrl && <AnomalyPhoto key={photo} src={photoUrl(photo)} />}
           {anomaly.description && (
             <p className="selection-summary__description">{anomaly.description}</p>
           )}
@@ -261,6 +272,25 @@ function AnomalySummary({
         {presentation ? 'Fechar' : 'Limpar seleção'}
       </button>
     </aside>
+  )
+}
+
+// Foto principal da ocorrência (M5.5, DEC-040). Clique abre a foto inteira numa aba nova. Sem a foto na API
+// (pacote importado antes do M5.5, ou só o .geomap.json), avisa em vez de mostrar uma imagem quebrada.
+function AnomalyPhoto({ src }: { readonly src: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) {
+    return (
+      <p className="selection-summary__photo-missing">
+        Foto não encontrada. Importe o pacote .zip de novo para trazer as fotos.
+      </p>
+    )
+  }
+
+  return (
+    <a className="selection-summary__photo" href={src} target="_blank" rel="noreferrer" title="Abrir a foto inteira">
+      <img src={src} alt="Foto da anomalia" loading="lazy" onError={() => setFailed(true)} />
+    </a>
   )
 }
 

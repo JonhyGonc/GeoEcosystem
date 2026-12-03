@@ -474,6 +474,9 @@ jobs:
       - name: Verify pipe inspection summary API
         run: tests/integration/verify-feature-inspection-api.sh http://localhost:8080
 
+      - name: Verify inspection photos API
+        run: tests/integration/verify-inspection-images-api.sh http://localhost:8080
+
       - name: Verify selected feature details with LARGE
         run: tests/integration/verify-feature-details-large.sh http://localhost:8080
 

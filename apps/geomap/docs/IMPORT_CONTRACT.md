@@ -104,16 +104,16 @@ Para grandes volumes, a mesma versão lógica usa NDJSON UTF-8 com extensão `.g
 
 O exemplo `valid-stream.geomap.ndjson` demonstra os dois tipos geométricos. Os dois transportes preservam os mesmos campos, validações, códigos de erro, IDs determinísticos e semântica de snapshot.
 
-## Pacote `.geomap.zip` (M5.4; aceito pelo GeoMap a partir do M5.5)
+## Pacote `.geomap.zip` (M5.4; revisão 2 em 02/12/2026, DEC-039; fotos no M5.5, DEC-040; Issue #59)
 
 Terceiro transporte, opcional, criado para as anomalias da vídeo-inspeção com foto ([DEC-ECO-0004](../../../decisoes/DEC-ECO-0004-anomalias-no-mapa.md)). O JSON de dentro segue o contrato **0.3** sem nenhuma mudança: o pacote só acrescenta as imagens. Os `.geomap.json` e `.geomap.ndjson` continuam iguais.
 
 **Arquivo:** um ZIP comum (entradas guardadas ou comprimidas com deflate), com extensão `.geomap.zip`.
 
-**Conteúdo:**
-- **exatamente um** documento `*.geomap.json` na raiz (o produtor oficial grava `anomalias.geomap.json`), com `contractVersion` `0.3`. NDJSON não vale dentro do pacote;
+**Conteúdo (revisão 2, DEC-039):**
+- **um ou mais** documentos `*.geomap.json`, na raiz ou na pasta `redes/`, cada um com o seu `contractVersion` (0.1 a 0.3). O produtor oficial grava as redes em `redes/rede-<layer>[-blocos].geomap.json` e as anomalias em `anomalias.geomap.json`, na raiz. NDJSON não vale dentro do pacote. O pacote da revisão 1 (um único `anomalias.geomap.json` na raiz) continua válido;
 - a pasta `imagens/` (opcional), só com arquivos `.png`, `.jpg` ou `.jpeg`. O produtor nomeia cada foto pelo código da captura, sem hífens (`imagens/<captureId>.png`);
-- nada além disso. Qualquer outra entrada, inclusive subpasta dentro de `imagens/`, invalida o pacote.
+- nada além disso. O site do GeoMap ignora outras entradas.
 
 **Referência às fotos:** a propriedade `foto` de uma feição guarda o caminho da imagem **dentro do pacote** (ex.: `imagens/0e0c….png`). Toda `foto` precisa apontar para uma entrada que existe no pacote. Uma imagem que nenhuma feição usa é aceita e ignorada.
 
@@ -128,8 +128,9 @@ Terceiro transporte, opcional, criado para as anomalias da vídeo-inspeção com
 | documento JSON | o mesmo do `.geomap.json` (50 MiB) |
 
 **Persistência:**
-- a importação do JSON segue as mesmas regras do `.geomap.json`, como snapshot da rede;
-- as imagens ficam numa pasta própria do GeoMap, fora do Git e do banco. Os códigos de erro e o lugar das fotos ficam definidos no M5.5.
+- o site abre o pacote no navegador e importa cada `.geomap.json` pelo `POST /api/imports`, como um arquivo solto: as redes primeiro e a rede `inspection-anomalies` por último;
+- depois, cada foto vai por `PUT /api/projects/{projectId}/inspection-images/{captureId}.png` para o projeto das anomalias (DEC-040; detalhes em `docs/API.md`). As fotos ficam numa pasta própria do GeoMap, uma por projeto, fora do Git e do banco (`InspectionImages:Directory`; no Docker, o volume `geomap_inspection_images`). Mandar de novo substitui a foto;
+- erros das fotos: `GMI_NAME_INVALID` (nome fora do padrão), `GMI_CONTENT_INVALID` (não é PNG/JPG de acordo com a extensão), `GMI_TOO_LARGE` (acima de 20 MiB), `GMI_STORAGE_NOT_CONFIGURED` (pasta não configurada) e projeto inexistente (HTTP 404).
 
 **Rede de anomalias do GeoAutoEngine** (comando do M5.4; detalhes em `apps/geoautoengine/docs/GEOMAP_EXPORT.md`):
 - `network.type` é `inspection-anomalies` e `network.externalId` é `gae-inspecao-<reportId>`;

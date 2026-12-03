@@ -357,6 +357,16 @@ Status: pedido do usuário em 02/12/2026 ("um pacote só"). Antes eram dois coma
 - **Fotos (`imagens/`):** ainda não são importadas; ficam para a etapa das fotos no painel da anomalia.
 - O formato de cada `.geomap.json` não muda (contrato 0.3).
 
+## DEC-040 — Fotos das anomalias
+
+Status: M5.5, última parte (03/12/2026). Fecha o "lugar das fotos" que o contrato deixou para o M5.5.
+
+- **Onde ficam:** numa pasta do GeoMap, uma subpasta por projeto (`<pasta>/<projectId>/<captureId>.png`), fora do Git e do banco. Configuração `InspectionImages:Directory`; no Docker, `/data/fotos-inspecao`, no volume `geomap_inspection_images`.
+- **Como chegam:** o site importa o pacote (DEC-039) e, depois dos `.geomap.json`, manda cada foto de `imagens/` por `PUT /api/projects/{projectId}/inspection-images/{nome}` para o projeto das anomalias. Mandar de novo substitui a foto.
+- **O que é aceito:** só o nome do pacote (32 letras e números minúsculos + `.png`, `.jpg` ou `.jpeg`), só PNG ou JPG conferidos pelo conteúdo, até 20 MiB. A gravação é feita num arquivo temporário e trocada de uma vez.
+- **Painel da anomalia:** mostra a foto da propriedade `foto` em cima da descrição; um clique abre a foto inteira numa aba nova. Sem a foto na API, por exemplo num pacote importado antes do M5.5, o painel avisa para importar o `.zip` de novo.
+- **Fora desta etapa:** apagar as fotos quando uma rede ou um projeto é removido (hoje isso é feito por SQL); o importador do terminal não envia fotos.
+
 ## Decisões pendentes
 
 | ID provisório | Decisão | Momento esperado |

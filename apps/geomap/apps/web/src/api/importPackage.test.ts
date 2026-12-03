@@ -66,6 +66,79 @@ describe('importGeoMapPackage', () => {
     expect(isPackageFile({ name: 'obra.geomap.json' })).toBe(false)
   })
 
+  it('sends the photos to the project of the anomalies after the documents', async () => {
+    const anomalyProject = '60000000-0000-4000-8000-000000000002'
+    const calls: string[] = []
+    const fetchMock = vi.fn().mockImplementation(async (url: string, init: { method: string; body: File }) => {
+      calls.push(`${init.method} ${url}`)
+      if (init.method === 'PUT') return { ok: true, status: 204 }
+      const anomalies = init.body.name.endsWith('anomalias.geomap.json')
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          imported: 1,
+          replaced: 0,
+          projectId: anomalies ? anomalyProject : projectId,
+          errors: [],
+        }),
+      }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const bytes = await buildZip([
+      { name: 'imagens/0e0c00000000400080000000000000c1.png', text: 'png' },
+      { name: 'anomalias.geomap.json', text: network('inspection-anomalies') },
+      { name: 'imagens/0e0c00000000400080000000000000c2.jpg', text: 'jpg' },
+      { name: 'redes/rede-PLUVIAL.geomap.json', text: network('stormwater') },
+    ])
+
+    const results = await importGeoMapPackage('/api', packageFile(bytes))
+
+    expect(calls).toEqual([
+      'POST /api/imports',
+      'POST /api/imports',
+      `PUT /api/projects/${anomalyProject}/inspection-images/0e0c00000000400080000000000000c1.png`,
+      `PUT /api/projects/${anomalyProject}/inspection-images/0e0c00000000400080000000000000c2.jpg`,
+    ])
+    expect(results.at(-1)).toEqual({
+      kind: 'imported',
+      fileName: 'obra.geomap.zip › imagens/',
+      projectId: anomalyProject,
+      imported: 2,
+      replaced: 0,
+      unit: 'foto(s)',
+    })
+  })
+
+  it('reports photos that could not be sent', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (_url: string, init: { method: string }) =>
+      init.method === 'PUT'
+        ? { ok: false, status: 400, json: async () => ({ code: 'GMI_CONTENT_INVALID', message: 'Não é imagem' }) }
+        : {
+            ok: true,
+            status: 200,
+            json: async () => ({ success: true, imported: 1, replaced: 0, projectId, errors: [] }),
+          },
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const bytes = await buildZip([
+      { name: 'anomalias.geomap.json', text: network('inspection-anomalies') },
+      { name: 'imagens/0e0c00000000400080000000000000c1.png', text: 'x' },
+    ])
+
+    const results = await importGeoMapPackage('/api', packageFile(bytes))
+
+    expect(results.at(-1)).toEqual({
+      kind: 'rejected',
+      fileName: 'obra.geomap.zip › imagens/',
+      errors: [
+        { code: 'GMI_PARTIAL', message: '1 de 1 foto(s) não foram enviadas' },
+        { code: 'GMI_CONTENT_INVALID', message: 'Não é imagem' },
+      ],
+    })
+  })
+
   it('reports a broken or empty package without calling the API', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)

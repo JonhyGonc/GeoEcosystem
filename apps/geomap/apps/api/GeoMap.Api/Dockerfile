@@ -16,5 +16,8 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 EXPOSE 8080
 
+# Pasta das fotos da vídeo-inspeção (M5.5): o volume nomeado herda dono e permissão daqui na primeira vez.
+RUN mkdir -p /data/fotos-inspecao && chown 1654:1654 /data/fotos-inspecao
+
 COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "GeoMap.Api.dll"]

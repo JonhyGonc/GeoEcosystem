@@ -10,6 +10,7 @@ import {
   fetchFeatureDetails,
   type FeatureDetailsState,
 } from './api/featureDetails'
+import { buildInspectionImageUrl } from './api/inspectionImages'
 import {
   fetchFeatureInspection,
   type FeatureInspectionState,
@@ -530,6 +531,11 @@ function App({
           selection={selectedFeature}
           detailsState={featureDetails}
           inspectionState={featureInspection}
+          photoUrl={
+            catalogConfig
+              ? (fileName) => buildInspectionImageUrl(catalogConfig.apiBaseUrl, catalogConfig.projectId, fileName)
+              : undefined
+          }
           presentation={presentation.enabled}
           onClear={() => layerController.current?.clearSelection()}
           onRetry={() => {
