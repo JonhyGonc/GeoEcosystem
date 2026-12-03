@@ -318,4 +318,45 @@ describe('SelectionSummary', () => {
     expect(screen.queryByLabelText('Vídeo inspeção')).not.toBeInTheDocument()
     expect(screen.queryByText('Dados do tubo')).not.toBeInTheDocument()
   })
+
+  it('shows the anomaly photo and warns when the photo was not imported', () => {
+    const photoUrl = vi.fn((fileName: string) => `/api/projects/p/inspection-images/${fileName}`)
+    render(
+      <SelectionSummary
+        selection={{ ...selection, networkName: 'GF-RL-02 (anomalias)', networkType: 'inspection-anomalies' }}
+        detailsState={{
+          kind: 'ready',
+          details: {
+            projectId: '60000000-0000-4000-8000-000000000001',
+            id: selection.featureId,
+            networkId: selection.networkId,
+            networkName: 'GF-RL-02 (anomalias)',
+            networkType: 'inspection-anomalies',
+            sourceId: 'e0f5d025-5fec-4a8b-b9a8-2bb8ad5bbca2',
+            sourceLayer: 'F1-HZ-EIXO',
+            sourceType: 'InspectionOccurrence',
+            createdAt: '2026-12-01T19:56:34Z',
+            properties: {
+              anomalias: ['Fissura'],
+              localizacao: 'Ponto',
+              metragemM: 26,
+              foto: 'imagens/0e0c00000000400080000000000000c1.png',
+            },
+          },
+        }}
+        photoUrl={photoUrl}
+        onClear={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    )
+
+    const image = screen.getByRole('img', { name: 'Foto da anomalia' })
+    expect(image).toHaveAttribute('src', '/api/projects/p/inspection-images/0e0c00000000400080000000000000c1.png')
+    expect(image.closest('a')).toHaveAttribute('target', '_blank')
+    expect(photoUrl).toHaveBeenCalledWith('0e0c00000000400080000000000000c1.png')
+
+    fireEvent.error(image)
+    expect(screen.queryByRole('img', { name: 'Foto da anomalia' })).not.toBeInTheDocument()
+    expect(screen.getByText(/Foto não encontrada/)).toBeInTheDocument()
+  })
 })

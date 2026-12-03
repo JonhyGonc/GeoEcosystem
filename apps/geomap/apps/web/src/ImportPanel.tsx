@@ -73,7 +73,7 @@ export function ImportPanel({ apiBaseUrl, onImported }: ImportPanelProps) {
             <li key={`${index}-${result.fileName}`} className={`import-panel__result import-panel__result--${result.kind}`}>
               <strong>{result.fileName}</strong>{' '}
               {result.kind === 'imported'
-                ? `importado: ${result.imported} feição(ões)${result.replaced > 0 ? `, ${result.replaced} substituída(s)` : ''}`
+                ? `importado: ${result.imported} ${result.unit ?? 'feição(ões)'}${result.replaced > 0 ? `, ${result.replaced} substituída(s)` : ''}`
                 : `recusado: ${result.errors.map((error) => `${error.message} (${error.code})`).join('; ')}`}
             </li>
           ))}

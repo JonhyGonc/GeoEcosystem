@@ -14,6 +14,8 @@ export type ImportFileResult =
       readonly projectId: string
       readonly imported: number
       readonly replaced: number
+      /** O que foi importado; padrão "feição(ões)". As fotos do pacote usam "foto(s)". */
+      readonly unit?: string
     }
   | {
       readonly kind: 'rejected'

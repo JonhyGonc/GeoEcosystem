@@ -2,6 +2,7 @@ using GeoMap.Api;
 using GeoMap.Api.FeatureDetails;
 using GeoMap.Api.FeatureInspection;
 using GeoMap.Api.Imports;
+using GeoMap.Api.InspectionImages;
 using GeoMap.Api.Orthophotos;
 using GeoMap.Api.Networks;
 using GeoMap.Api.Projects;
@@ -42,6 +43,10 @@ builder.Services
     .Bind(builder.Configuration.GetSection(OrthophotoOptions.SectionName));
 builder.Services.AddSingleton<IProjectNameLookup, PostgresProjectNameLookup>();
 builder.Services.AddSingleton<OrthophotoStore>();
+builder.Services
+    .AddOptions<InspectionImageOptions>()
+    .Bind(builder.Configuration.GetSection(InspectionImageOptions.SectionName));
+builder.Services.AddSingleton<InspectionImageStore>();
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
@@ -61,6 +66,7 @@ app.MapFeatureDetailsEndpoints();
 app.MapFeatureInspectionEndpoints();
 app.MapImportEndpoints();
 app.MapOrthophotoEndpoints();
+app.MapInspectionImageEndpoints();
 
 app.Run();
 

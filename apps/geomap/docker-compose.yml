@@ -30,13 +30,17 @@ services:
       Database__ConnectionString: "Host=database;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       # Ortofotos em MBTiles, uma por projeto (DEC-035): <nome do projeto>.mbtiles nesta pasta.
       Orthophotos__Directory: /data/ortofotos
+      # Fotos das anomalias da vídeo-inspeção (M5.5, DEC-040): uma pasta por projeto.
+      InspectionImages__Directory: /data/fotos-inspecao
     ports:
       - "${API_PORT:-8080}:8080"
     volumes:
       - "${GEOMAP_ORTHOPHOTO_DIR:-./private-data/ortofotos}:/data/ortofotos:ro"
+      - geomap_inspection_images:/data/fotos-inspecao
     depends_on:
       database:
         condition: service_healthy
 
 volumes:
   geomap_postgres_data:
+  geomap_inspection_images:
