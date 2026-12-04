@@ -73,6 +73,47 @@ public sealed class SurveyDepthClassifier
             kind, depth, network, interpretation.Diameter, interpretation.Material, interpretation.Rule, normalized);
     }
 
+    // Um número com casas decimais entre 0,05 e 10 m, solto no meio do código (ex.: "TUBO AP 1.20", "PROF=1.20").
+    private static readonly Regex DecimalNumber = new(
+        @"(?<![\d.])(\d{1,2}\.\d{1,3})(?![\d.])",
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(1));
+
+    /// <summary>
+    /// Código que o interpretador não conhece, mas que parece trazer uma profundidade: um número com casas decimais
+    /// entre 0,05 e 10 m (pedido do usuário, 04/12/2026: a equipe de campo às vezes escreve fora do padrão). Não
+    /// associa nada: só avisa, para a escrita ser corrigida (padrão em <c>docs/PADRAO_PROFUNDIDADES_CAMPO.md</c>).
+    /// </summary>
+    public static bool LooksLikeDepth(string? normalizedCode)
+    {
+        if (string.IsNullOrWhiteSpace(normalizedCode))
+        {
+            return false;
+        }
+
+        try
+        {
+            foreach (Match match in DecimalNumber.Matches(normalizedCode!))
+            {
+                if (double.TryParse(
+                        match.Groups[1].Value,
+                        System.Globalization.NumberStyles.AllowDecimalPoint,
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        out var value) &&
+                    value >= 0.05 && value <= 10)
+                {
+                    return true;
+                }
+            }
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return false;
+        }
+
+        return false;
+    }
+
     private static bool IsIgnored(string normalized) => IgnoredCodes.Any(code =>
         normalized.StartsWith(code, StringComparison.Ordinal) &&
         (normalized.Length == code.Length || !char.IsLetter(normalized[code.Length])));

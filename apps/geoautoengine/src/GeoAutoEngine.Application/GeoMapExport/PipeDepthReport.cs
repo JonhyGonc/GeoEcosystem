@@ -42,6 +42,7 @@ public static class PipeDepthReport
             Line("  sem linha", analysis.CountPoints(PipeDepthPointStatus.NoPipe)),
             Line("Tubulações com medições", analysis.PipesWithMeasurements),
             Line("Tubulações sem medições", analysis.Pipes.Count - analysis.PipesWithMeasurements),
+            Line("Parecem profundidade, mas fora do padrão (corrigir a escrita)", analysis.CountPoints(PipeDepthPointStatus.LooksLikeDepth)),
             Line("Códigos desconhecidos", analysis.CountPoints(PipeDepthPointStatus.UnknownCode)),
             Line("Profundidades inválidas", analysis.CountPoints(PipeDepthPointStatus.InvalidDepth)),
             Line("Profundidades de caixa/PV (não usadas)", analysis.CountPoints(PipeDepthPointStatus.ObjectDepth)),

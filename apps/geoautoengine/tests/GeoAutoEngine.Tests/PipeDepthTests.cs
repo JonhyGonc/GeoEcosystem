@@ -56,6 +56,34 @@ public sealed class PipeDepthTests
         Assert.Equal(kind, new SurveyDepthClassifier().Classify(description, 10).Kind);
     }
 
+    [Theory]
+    [InlineData("TUBO AP 1.20", true)]
+    [InlineData("PROF=1,20", true)]
+    [InlineData("E 1.20 D300", true)]
+    [InlineData("1.20 AP", true)]
+    [InlineData("XYZ123", false)]
+    [InlineData("COISA ESTRANHA", false)]
+    [InlineData("192.168.1.1", false)]
+    [InlineData("AP 0.01", false)]
+    [Trait("Category", "FAST")]
+    public void UnknownCodesThatLookLikeADepth_AreFlaggedForCorrection(string description, bool looksLikeDepth)
+    {
+        var analysis = Analyze([Line("L1", (0, 0), (10, 0))], [Point("P1", description, 0, 0)]);
+
+        var point = Assert.Single(analysis.Points);
+        Assert.Equal(
+            looksLikeDepth ? PipeDepthPointStatus.LooksLikeDepth : PipeDepthPointStatus.UnknownCode,
+            point.Status);
+        Assert.Empty(analysis.ByHandle["L1"].Measurements);
+        if (looksLikeDepth)
+        {
+            Assert.Contains("AP1.20D300", point.Observation, StringComparison.Ordinal);
+            Assert.Contains(
+                PipeDepthReport.SummaryLines(analysis),
+                line => line.StartsWith("Parecem profundidade", StringComparison.Ordinal) && line.EndsWith(" 1", StringComparison.Ordinal));
+        }
+    }
+
     [Fact]
     [Trait("Category", "FAST")]
     public void ExactNode_IsAssociatedToTheVertex()
