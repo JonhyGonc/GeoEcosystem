@@ -43,7 +43,7 @@ describe('ImportPanel', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(results).toHaveTextContent('linhas.geomap.json importado: 191 feição(ões)')
     expect(results).toHaveTextContent('ruim.geomap.json recusado: CRS inválido (GMC_CRS_INVALID)')
-    expect(screen.getByRole('button', { name: 'Importar .geomap.json ou .zip' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Importar dados' })).toBeEnabled()
   })
 
   it('does not reload the map when every file is rejected', async () => {

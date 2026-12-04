@@ -17,12 +17,13 @@ export function ProjectSelector({
 }: ProjectSelectorProps) {
   return (
     <div className="project-selector">
-      <label className="project-selector__label" htmlFor="project-selector">
-        Projeto
+      <label className="eyebrow" htmlFor="project-selector">
+        Projeto atual
       </label>
       <div className="project-selector__row">
         <select
           id="project-selector"
+          aria-label="Projeto"
           value={selectedProjectId}
           onChange={(event) => onProjectChange(event.target.value)}
           disabled={projects.length < 2}
@@ -35,7 +36,7 @@ export function ProjectSelector({
         </select>
         <button
           type="button"
-          className="project-selector__locate"
+          className="secondary compact project-selector__locate"
           onClick={onLocate}
           disabled={Boolean(locateDisabledReason)}
           title={locateDisabledReason ?? 'Localizar projeto no mapa'}
@@ -46,6 +47,7 @@ export function ProjectSelector({
             <circle cx="12" cy="12" r="2.2" fill="currentColor" />
             <path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
+          <span>Centralizar</span>
         </button>
       </div>
     </div>

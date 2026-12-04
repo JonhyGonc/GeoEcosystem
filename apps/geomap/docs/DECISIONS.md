@@ -367,6 +367,15 @@ Status: M5.5, última parte (03/12/2026). Fecha o "lugar das fotos" que o contra
 - **Painel da anomalia:** mostra a foto da propriedade `foto` em cima da descrição; um clique abre a foto inteira numa aba nova. Sem a foto na API, por exemplo num pacote importado antes do M5.5, o painel avisa para importar o `.zip` de novo.
 - **Fora desta etapa:** apagar as fotos quando uma rede ou um projeto é removido (hoje isso é feito por SQL); o importador do terminal não envia fotos.
 
+## DEC-041 — Visual novo do site (protótipo do Figma)
+
+Status: pedido do usuário em 04/12/2026, que enviou o protótipo feito no Figma Make. Escolhas dele: "Visual + recursos" (primeiro só o visual nos painéis que já existem; os recursos novos depois, em PRs menores) e criticidade como "N graves · N outras", só com grave sim/não.
+
+- **Esta etapa (só visual):** barra no topo (marca, projeto atual com "Centralizar", "Importar dados"); painel de camadas à direita com os grupos "Redes de tubulação" e "Inspeção robotizada" e a legenda da anomalia; painel do elemento à esquerda com eyebrow, título grande, selo "Inspecionado", resumo, três números (extensão filmada, diâmetro, anomalias), lista de dados e "Dados do tubo" recolhível; painel da anomalia com a foto, o instante do vídeo e o selo "Grave"; status das redes e ortofoto embaixo, no centro; zoom, bússola e escala no canto de baixo à direita.
+- **Cores e fontes:** as do protótipo (verde-petróleo `#087f75`, texto `#173b45`, laranja `#ed7b2e`, vermelho `#d54638`); DM Sans no texto e Manrope nos títulos, carregadas do Google Fonts. Sem internet, o site usa as fontes do sistema.
+- **O que não muda:** API, contrato, dados, regras de clique e o modo apresentação (o nome e a logo do cliente continuam só no `.env.local` e em `public/marca/`).
+- **Próximas etapas (uma de cada vez):** lista "Ver anomalias deste trecho" com busca e filtro, foto ampliada na própria tela, km e quantidade por camada, botões de zoom e tela cheia do protótipo e o botão "Modo apresentação" na barra do topo.
+
 ## Decisões pendentes
 
 | ID provisório | Decisão | Momento esperado |
