@@ -5,13 +5,12 @@ import type { FeatureDetailsState } from './api/featureDetails'
 import type { FeatureInspectionState } from './api/featureInspection'
 import { presentInspection } from './inspectionPresentation'
 import { presentAnomaly } from './anomalyPresentation'
-import { summarizeDepthMeasurements } from './depthSummary'
 import {
   ANOMALY_COLOR,
   ANOMALY_SEVERE_COLOR,
   isInspectionAnomalyNetwork,
 } from './map/networkLayer'
-import { presentFeature } from './presentation'
+import { presentMappingElement, type MappingRow, type PresentedMappingElement } from './mappingPresentation'
 
 interface SelectionSummaryProps {
   readonly selection: SelectedNetworkFeature
@@ -57,75 +56,70 @@ export function SelectionSummary({
           sourceLayer: detailsState.kind === 'ready' ? detailsState.details.sourceLayer : null,
         })
       : null
-  const presented = presentation
-    ? presentFeature(selection, detailsState.kind === 'ready' ? detailsState.details : null)
-    : null
-  const pipeData = presented ? (
-    <PresentedAttributes state={detailsState} attributes={presented.attributes} onRetry={onRetry} />
-  ) : (
-    <TechnicalData selection={selection} state={detailsState} onRetry={onRetry} />
-  )
+  const mapping =
+    detailsState.kind === 'ready' ? presentMappingElement(selection, detailsState.details) : null
+
+  if (inspection) {
+    return (
+      <aside
+        className={`panel detail-panel${presentation ? ' detail-panel--presentation' : ''}`}
+        aria-label="Elemento selecionado"
+        aria-live="polite"
+      >
+        <PanelTop label="Trecho inspecionado" color={selection.color} closeLabel={closeLabel} onClose={onClear} />
+        <InspectionBlock inspection={inspection} />
+        <details className="technical">
+          <summary>
+            Dados do tubo <Chevron />
+          </summary>
+          {mapping ? (
+            <>
+              <ClientData rows={mapping.rows} />
+              {!presentation && <TechnicalList rows={mapping.technical} />}
+            </>
+          ) : (
+            <DetailsStatus state={detailsState} onRetry={onRetry} />
+          )}
+        </details>
+      </aside>
+    )
+  }
+
+  if (!mapping) {
+    return <FeedbackPanel state={detailsState} closeLabel={closeLabel} onClose={onClear} onRetry={onRetry} />
+  }
 
   return (
-    <aside
-      className={`panel detail-panel${presentation ? ' detail-panel--presentation' : ''}`}
-      aria-label="Elemento selecionado"
-      aria-live="polite"
-    >
-      <PanelTop
-        label={inspection ? 'Trecho inspecionado' : presented ? presented.kindLabel : 'Elemento selecionado'}
-        color={selection.color}
-        closeLabel={closeLabel}
-        onClose={onClear}
-      />
-      {inspection ? (
-        <>
-          <InspectionBlock inspection={inspection} />
-          <details className="technical">
-            <summary>
-              Dados do tubo <Chevron />
-            </summary>
-            {pipeData}
-          </details>
-        </>
-      ) : (
-        <>
-          <div className="detail-title">
-            <div>
-              <span className="eyebrow">{presented ? presented.kindLabel : 'Rede'}</span>
-              <h2>{presented ? presented.title : selection.networkName}</h2>
-            </div>
-          </div>
-          <section className="detail-section" aria-label={presented ? 'Informações' : 'Atributos'}>
-            {pipeData}
-          </section>
-        </>
-      )}
-    </aside>
+    <MappingPanel
+      mapping={mapping}
+      color={selection.color}
+      presentation={presentation}
+      closeLabel={closeLabel}
+      onClose={onClear}
+    />
   )
 }
+
+type PanelSymbol = 'line' | 'point' | 'pin'
 
 function PanelTop({
   label,
   color,
   closeLabel,
   onClose,
-  anomaly = false,
+  symbol = 'line',
 }: {
   readonly label: string
   readonly color: string
   readonly closeLabel: string
   readonly onClose: () => void
-  readonly anomaly?: boolean
+  readonly symbol?: PanelSymbol
 }) {
+  const symbolClass = symbol === 'pin' ? 'pin' : symbol === 'point' ? 'point-symbol' : 'line-symbol'
   return (
     <div className="detail-top">
-      <span className={anomaly ? 'selection-type selection-type--anomaly' : 'selection-type'}>
-        <i
-          className={anomaly ? 'pin' : 'line-symbol'}
-          style={{ backgroundColor: color }}
-          aria-hidden="true"
-        />
+      <span className={symbol === 'pin' ? 'selection-type selection-type--anomaly' : 'selection-type'}>
+        <i className={symbolClass} style={{ backgroundColor: color }} aria-hidden="true" />
         {label}
       </span>
       <button className="icon-button" type="button" onClick={onClose} aria-label={closeLabel} title={closeLabel}>
@@ -216,51 +210,190 @@ function DataRow({ label, value }: { readonly label: string; readonly value: str
   )
 }
 
-// Dados do CAD fora do modo apresentação: tipo, código e todos os atributos.
-function TechnicalData({
-  selection,
-  state,
-  onRetry,
+// Projetos de mapeamento, sem vídeo inspeção (Figma, 04/12/2026): números, situação da profundidade e uma
+// lista curta para o cliente; fora do modo apresentação, os dados do CAD num bloco recolhível.
+function MappingPanel({
+  mapping,
+  color,
+  presentation,
+  closeLabel,
+  onClose,
 }: {
-  readonly selection: SelectedNetworkFeature
-  readonly state: FeatureDetailsState
-  readonly onRetry: () => void
+  readonly mapping: PresentedMappingElement
+  readonly color: string
+  readonly presentation: boolean
+  readonly closeLabel: string
+  readonly onClose: () => void
 }) {
+  const pipe = mapping.element === 'pipe'
   return (
-    <>
-      <dl className="data-list">
-        <DataRow label="Tipo" value={selection.networkType} />
-        <DataRow label="ID" value={selection.featureId} />
-      </dl>
-      <FeatureAttributes state={state} onRetry={onRetry} />
-    </>
+    <aside
+      className={`panel detail-panel mapping-panel${presentation ? ' detail-panel--presentation' : ''}`}
+      aria-label="Elemento selecionado"
+      aria-live="polite"
+    >
+      <PanelTop
+        label={pipe ? mapping.kindLabel : 'Elemento da rede'}
+        color={color}
+        closeLabel={closeLabel}
+        onClose={onClose}
+        symbol={pipe ? 'line' : 'point'}
+      />
+      <div className="detail-title mapping-title">
+        <div>
+          <span className="eyebrow">{mapping.eyebrow}</span>
+          <h2>{mapping.title}</h2>
+        </div>
+      </div>
+      {pipe ? (
+        <>
+          <div className="metric-grid mapping-metrics">
+            <Metric label="Extensão" value={mapping.extension} unit="m" />
+            <Metric label="Diâmetro" value={mapping.diameter} unit="mm" />
+            <Metric label="Profundidade média" value={mapping.averageDepth} unit="m" />
+          </div>
+          <div className={`depth-origin depth-origin--${mapping.depth.status}`}>
+            <span className="depth-badge">
+              <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+                <path
+                  d={mapping.depth.status === 'missing' || mapping.depth.status === 'provisional' ? 'M12 3L2.5 20h19L12 3zM12 9v4m0 3h.01' : 'M5 12l4 4L19 6'}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              {mapping.depth.badge}
+            </span>
+            <small>{mapping.depth.note}</small>
+          </div>
+        </>
+      ) : (
+        <div className="element-kind">
+          <span>{mapping.pointKind}</span>
+          <small>Elemento pontual</small>
+        </div>
+      )}
+      <ClientData rows={mapping.rows} />
+      {!presentation && mapping.technical.length > 0 && (
+        <details className="technical technical-mapping">
+          <summary>
+            Dados técnicos <Chevron />
+          </summary>
+          <TechnicalList rows={mapping.technical} />
+        </details>
+      )}
+    </aside>
   )
 }
 
-function PresentedAttributes({
+function ClientData({ rows }: { readonly rows: readonly MappingRow[] }) {
+  if (rows.length === 0) {
+    return <p className="panel-message">Sem informações cadastradas para este elemento.</p>
+  }
+  return (
+    <dl className="data-list client-data">
+      {rows.map((row) => (
+        <div className="data-row" key={row.label}>
+          <dt>{row.label}</dt>
+          <dd>
+            {row.detail ? (
+              <span className="measured-points">
+                <b>{row.value}</b>
+                <small>{row.detail}</small>
+              </span>
+            ) : (
+              row.value
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function TechnicalList({ rows }: { readonly rows: readonly MappingRow[] }) {
+  return (
+    <dl className="data-list technical-list">
+      {rows.map((row) => (
+        <DataRow key={row.label} label={row.label} value={row.value} />
+      ))}
+    </dl>
+  )
+}
+
+// Enquanto os dados não chegam, ou quando não chegam: o mesmo painel, com um aviso no meio.
+function FeedbackPanel({
   state,
-  attributes,
+  closeLabel,
+  onClose,
   onRetry,
 }: {
   readonly state: FeatureDetailsState
-  readonly attributes: readonly { readonly label: string; readonly value: string }[]
+  readonly closeLabel: string
+  readonly onClose: () => void
   readonly onRetry: () => void
 }) {
-  if (state.kind !== 'ready') return <FeatureAttributes state={state} onRetry={onRetry} />
+  const loading = state.kind === 'idle' || state.kind === 'loading'
+  const title = loading
+    ? 'Carregando dados do elemento'
+    : state.kind === 'not-found'
+      ? 'Elemento não encontrado'
+      : 'Não foi possível carregar'
+  const message = loading
+    ? 'Consultando as informações desta rede.'
+    : state.kind === 'not-found'
+      ? 'A feição não foi encontrada.'
+      : state.kind === 'error'
+        ? state.message
+        : ''
+  return (
+    <aside className="panel detail-panel feedback-panel" aria-label="Elemento selecionado" aria-live="polite">
+      <div className="detail-top">
+        <span className="selection-type">Elemento selecionado</span>
+        <button className="icon-button" type="button" onClick={onClose} aria-label={closeLabel} title={closeLabel}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div className={loading ? 'feedback-symbol feedback-symbol--loading' : 'feedback-symbol'} aria-hidden="true">
+        {loading ? (
+          <span className="spinner" />
+        ) : (
+          <svg viewBox="0 0 24 24" width="21" height="21">
+            <path d="M12 3L2.5 20h19L12 3zM12 9v4m0 3h.01" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </div>
+      <h2>{title}</h2>
+      <p>{message}</p>
+      {state.kind === 'error' && (
+        <button type="button" className="primary retry-button" onClick={onRetry}>
+          Tentar novamente
+        </button>
+      )}
+    </aside>
+  )
+}
 
-  if (attributes.length === 0) {
+// Mensagem curta para quando os dados ainda não chegaram dentro de outro painel.
+function DetailsStatus({ state, onRetry }: { readonly state: FeatureDetailsState; readonly onRetry: () => void }) {
+  if (state.kind === 'error') {
     return (
-      <p className="panel-message">
-        Sem informações cadastradas para este elemento.
-      </p>
+      <div className="panel-feedback" role="alert">
+        <p>{state.message}</p>
+        <button type="button" onClick={onRetry}>
+          Tentar novamente
+        </button>
+      </div>
     )
   }
   return (
-    <dl className="data-list">
-      {attributes.map((attribute) => (
-        <DataRow key={attribute.label} label={attribute.label} value={attribute.value} />
-      ))}
-    </dl>
+    <p className="panel-message">
+      {state.kind === 'not-found' ? 'A feição não foi encontrada.' : 'Carregando dados do elemento…'}
+    </p>
   )
 }
 
@@ -297,7 +430,7 @@ function AnomalySummary({
         color={severe ? ANOMALY_SEVERE_COLOR : ANOMALY_COLOR}
         closeLabel={closeLabel}
         onClose={onClear}
-        anomaly
+        symbol="pin"
       />
       <div className="detail-title">
         <div>
@@ -317,7 +450,7 @@ function AnomalySummary({
           </dl>
         </section>
       ) : (
-        <FeatureAttributes state={detailsState} onRetry={onRetry} />
+        <DetailsStatus state={detailsState} onRetry={onRetry} />
       )}
     </aside>
   )
@@ -342,78 +475,4 @@ function AnomalyPhoto({ src, timestamp }: { readonly src: string; readonly times
       {timestamp && <span className="timestamp">{timestamp}</span>}
     </a>
   )
-}
-
-function FeatureAttributes({
-  state,
-  onRetry,
-}: {
-  readonly state: FeatureDetailsState
-  readonly onRetry: () => void
-}) {
-  if (state.kind === 'idle' || state.kind === 'loading') {
-    return <p className="panel-message">Carregando atributos…</p>
-  }
-  if (state.kind === 'not-found') {
-    return (
-      <p className="panel-message">
-        A feição não foi encontrada.
-      </p>
-    )
-  }
-  if (state.kind === 'error') {
-    return (
-      <div className="panel-feedback" role="alert">
-        <p>{state.message}</p>
-        <button type="button" onClick={onRetry}>
-          Tentar novamente
-        </button>
-      </div>
-    )
-  }
-
-  const properties = Object.entries(summarizeDepthMeasurements(state.details.properties)).sort(([left], [right]) =>
-    left.localeCompare(right, 'pt-BR'),
-  )
-  return (
-    <>
-      <dl className="data-list data-list--meta">
-        <DataRow label="Origem" value={state.details.sourceType} />
-        <DataRow label="ID de origem" value={state.details.sourceId} />
-        <DataRow label="Camada de origem" value={state.details.sourceLayer} />
-        <DataRow
-          label="Registrado em"
-          value={new Intl.DateTimeFormat('pt-BR', {
-            dateStyle: 'short',
-            timeStyle: 'short',
-          }).format(new Date(state.details.createdAt))}
-        />
-      </dl>
-      {properties.length === 0 ? (
-        <p className="panel-message">
-          Nenhum atributo adicional.
-        </p>
-      ) : (
-        <dl className="data-list">
-          {properties.map(([name, value]) => (
-            <DataRow key={name} label={name} value={formatValue(value)} />
-          ))}
-        </dl>
-      )}
-    </>
-  )
-}
-
-function formatValue(value: unknown): string {
-  if (value === null || value === undefined || value === '') return '—'
-  if (typeof value === 'boolean') return value ? 'Sim' : 'Não'
-  if (typeof value === 'string' || typeof value === 'number') return String(value)
-  // Listas simples (ex.: profundidades ao longo da linha) aparecem como texto separado por ";".
-  if (
-    Array.isArray(value) &&
-    value.every((item) => typeof item === 'string' || typeof item === 'number')
-  ) {
-    return value.length === 0 ? '—' : value.join('; ')
-  }
-  return JSON.stringify(value)
 }

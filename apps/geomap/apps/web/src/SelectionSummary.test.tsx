@@ -53,7 +53,9 @@ describe('SelectionSummary', () => {
     expect(screen.getByText('PVC')).toBeInTheDocument()
     expect(screen.getByText('300')).toBeInTheDocument()
     expect(screen.getByText('Sim')).toBeInTheDocument()
-    expect(screen.getByText('1; 0.9; 0.68')).toBeInTheDocument()
+    expect(screen.getByText('3 pontos')).toBeInTheDocument()
+    expect(screen.getByText('1,00 m · 0,90 m · 0,68 m')).toBeInTheDocument()
+    expect(screen.getByText('Dados técnicos')).toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpar seleção' }))
@@ -69,7 +71,7 @@ describe('SelectionSummary', () => {
         onRetry={vi.fn()}
       />,
     )
-    expect(screen.getByText('Carregando atributos…')).toBeInTheDocument()
+    expect(screen.getByText('Carregando dados do elemento')).toBeInTheDocument()
 
     rerender(
       <SelectionSummary
@@ -93,7 +95,8 @@ describe('SelectionSummary', () => {
         onRetry={vi.fn()}
       />,
     )
-    expect(screen.getByText('Nenhum atributo adicional.')).toBeInTheDocument()
+    expect(screen.getByText('Sem profundidade')).toBeInTheDocument()
+    expect(screen.getByText('Nenhum')).toBeInTheDocument()
 
     rerender(
       <SelectionSummary
@@ -152,8 +155,10 @@ describe('SelectionSummary', () => {
     expect(panel).toHaveTextContent('Rede de água')
     expect(panel).toHaveTextContent('Adutora 110')
     expect(screen.getByText('Profundidade média')).toBeInTheDocument()
-    expect(screen.getByText('1,45 m')).toBeInTheDocument()
-    expect(screen.getByText('Pontos medidos em campo')).toBeInTheDocument()
+    expect(panel).toHaveTextContent('1,45 m')
+    expect(screen.getByText('Pontos medidos')).toBeInTheDocument()
+    expect(screen.getByText('3 pontos')).toBeInTheDocument()
+    expect(screen.queryByText('Dados técnicos')).not.toBeInTheDocument()
     expect(panel).not.toHaveTextContent('2A7F')
     expect(panel).not.toHaveTextContent('AGUA_110')
     expect(panel).not.toHaveTextContent(selection.featureId)
@@ -193,7 +198,7 @@ describe('SelectionSummary', () => {
 
     const panel = screen.getByLabelText('Elemento selecionado')
     expect(screen.getByText('Profundidade média')).toBeInTheDocument()
-    expect(screen.getByText('0,54 m')).toBeInTheDocument()
+    expect(panel).toHaveTextContent('0,54 m')
     expect(screen.getByText('0,56 m')).toBeInTheDocument()
     expect(screen.getByText('0,52 m')).toBeInTheDocument()
     expect(panel).not.toHaveTextContent('medicoesProfundidade')

@@ -83,6 +83,8 @@ describe('networkTypeLabel', () => {
   it('translates known network types and keeps unknown ones', () => {
     expect(networkTypeLabel('water')).toBe('Rede de água')
     expect(networkTypeLabel('stormwater')).toBe('Drenagem pluvial')
+    expect(networkTypeLabel('potable_water')).toBe('Rede de água')
+    expect(networkTypeLabel('sanitary_sewer')).toBe('Rede de esgoto')
     expect(networkTypeLabel('telecom')).toBe('telecom')
   })
 })

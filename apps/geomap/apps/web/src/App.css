@@ -894,6 +894,196 @@
   line-height: 1.45;
 }
 
+/* ---------- Projetos de mapeamento: tubo ou peça sem vídeo inspeção (Figma, 04/12/2026) ---------- */
+
+.point-symbol {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #fff;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(23 59 69 / 35%);
+  transform: rotate(45deg);
+}
+
+.mapping-title {
+  margin: 13px 0 15px;
+}
+
+.mapping-title h2 {
+  font-size: 23px;
+}
+
+.mapping-metrics > div {
+  min-width: 0;
+  padding: 11px 10px;
+}
+
+.mapping-metrics span {
+  min-height: 26px;
+  line-height: 1.25;
+}
+
+.depth-origin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #eaf5f1;
+}
+
+.depth-origin--provisional {
+  background: #fff3e7;
+}
+
+.depth-origin--missing {
+  background: #f2f5f4;
+}
+
+.depth-origin > small {
+  max-width: 210px;
+  color: #5f7a79;
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: right;
+}
+
+.depth-origin--provisional > small {
+  color: #956036;
+}
+
+.depth-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: #24755f;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.depth-origin--provisional .depth-badge {
+  color: #b96625;
+}
+
+.depth-origin--missing .depth-badge {
+  color: #6e8285;
+}
+
+.client-data {
+  padding: 7px 0;
+}
+
+.client-data .data-row,
+.technical-list .data-row {
+  grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.client-data .data-row dt,
+.technical-list .data-row dt,
+.technical-list .data-row dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.measured-points b,
+.measured-points small {
+  display: block;
+}
+
+.measured-points small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.technical-mapping summary {
+  min-height: 34px;
+}
+
+.element-kind {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--teal);
+  border-radius: 0 8px 8px 0;
+  background: #f0f6f5;
+}
+
+.element-kind span {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.element-kind small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.feedback-panel {
+  min-height: 265px;
+  text-align: center;
+}
+
+.feedback-panel .detail-top {
+  text-align: left;
+}
+
+.feedback-symbol {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 28px auto 12px;
+  border-radius: 50%;
+  color: #9b6a3b;
+  background: #fff1e5;
+}
+
+.feedback-symbol--loading {
+  background: var(--teal-pale);
+}
+
+.feedback-panel h2 {
+  margin: 0;
+  font: 800 19px var(--title-font);
+}
+
+.feedback-panel p {
+  margin: 6px auto 15px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #b9d9d4;
+  border-top-color: var(--teal);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+.retry-button {
+  margin: 0 auto;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ---------- Rodapé: status das redes e ortofoto ---------- */
 
 .bottom-center {

@@ -130,11 +130,20 @@ function text(value: string | undefined): string | null {
   return trimmed ? trimmed : null
 }
 
+// Tipos do contrato e os que o GeoAutoEngine grava (GeoMapExportCommands.CanonicalNetworkType).
 const NETWORK_TYPE_LABELS: Readonly<Record<string, string>> = {
   water: 'Rede de água',
+  potable_water: 'Rede de água',
   sewer: 'Rede de esgoto',
+  sanitary_sewer: 'Rede de esgoto',
+  industrial_sewer: 'Esgoto industrial',
   stormwater: 'Drenagem pluvial',
   gas: 'Rede de gás',
+  electricity: 'Rede elétrica',
+  telephone: 'Rede de telefonia',
+  fiber_optic: 'Fibra óptica',
+  fire_network: 'Rede de incêndio',
+  other: 'Outra rede',
   'inspection-anomalies': 'Anomalias da inspeção',
 }
 
