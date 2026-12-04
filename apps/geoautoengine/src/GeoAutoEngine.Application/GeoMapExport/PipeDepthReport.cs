@@ -37,6 +37,7 @@ public static class PipeDepthReport
             Line("  ambíguos (várias linhas)", analysis.CountPoints(PipeDepthPointStatus.Ambiguous)),
             Line("  em conflito (rede, diâmetro ou ponto)", conflicts),
             Line("  pares de sinalização (o irmão já está na linha)", analysis.CountPoints(PipeDepthPointStatus.PairedSignal)),
+            Line("  sobre a linha, sem vértice no NODE (revisar)", analysis.CountPoints(PipeDepthPointStatus.OnSegmentWithoutVertex)),
             Line("  perto de uma linha, sem par (revisar)", analysis.CountPoints(PipeDepthPointStatus.NearNotAssociated)),
             Line("  sem linha", analysis.CountPoints(PipeDepthPointStatus.NoPipe)),
             Line("Tubulações com medições", analysis.PipesWithMeasurements),

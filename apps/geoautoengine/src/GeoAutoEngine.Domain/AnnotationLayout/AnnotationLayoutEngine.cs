@@ -32,7 +32,10 @@ public sealed class AnnotationLayoutEngine
             scene.Networks,
             _options.SpatialCellSize,
             _options.MaximumIndexedCellsPerItem);
-        var states = ordered.Select(request => Prepare(request, networkIndex)).ToArray();
+        var nodeIndex = _options.AssociationMode == NetworkAssociationMode.NodeVertex
+            ? new NodeNetworkIndex(scene.Networks)
+            : null;
+        var states = ordered.Select(request => Prepare(request, networkIndex, nodeIndex)).ToArray();
         var decisions = _options.Strategy == AnnotationLayoutStrategy.HybridSimple
             ? LayoutHybrid(states, obstacleIndex, networkIndex)
             : LayoutComparison(states, obstacleIndex, networkIndex, _options.Strategy);
@@ -212,9 +215,18 @@ public sealed class AnnotationLayoutEngine
         return decisions;
     }
 
-    private PreparedAnnotation Prepare(AnnotationLayoutRequest request, NetworkSegmentIndex networkIndex)
+    private PreparedAnnotation Prepare(
+        AnnotationLayoutRequest request,
+        NetworkSegmentIndex networkIndex,
+        NodeNetworkIndex? nodeIndex)
     {
-        var association = networkIndex.Associate(request, _options) ?? NetworkAssociation.HorizontalFallback(request.Anchor);
+        // Pelo NODE (04/12/2026): só o tubo com vértice no NODE do ponto; sem ele, o texto sai reto.
+        var association = nodeIndex is not null
+            ? nodeIndex.Find(request.Anchor, request.NetworkSemanticId, request.AllowedNetworkLayers, _options.NodeTolerance)
+                is { } node
+                ? new NetworkAssociation(node.PathId, node.SemanticId, node.Layer, node.Node, node.Tangent, IsFallback: false)
+                : NetworkAssociation.HorizontalFallback(request.Anchor)
+            : networkIndex.Associate(request, _options) ?? NetworkAssociation.HorizontalFallback(request.Anchor);
         var syntheticLegacy = CandidateFromAssociation(request, association, "legacy:synthetic") with
         {
             Kind = CandidateKind.Legacy,

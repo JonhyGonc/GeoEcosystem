@@ -4,8 +4,9 @@ namespace GeoAutoEngine.Application.GeoMapExport;
 
 /// <summary>
 /// Associa as profundidades dos pontos do levantamento (<c>_TG</c>) às linhas das tubulações, sem a Autodesk.
-/// Um ponto vale para uma linha quando está num vértice (desenhado com o OSNAP NODE) ou sobre um trecho dela, até a
-/// tolerância. Nada é inventado: sem média, sem interpolação; cada medição guarda o ponto de origem.
+/// Um ponto vale para uma linha quando a linha tem um vértice no NODE dele (desenhado com o OSNAP NODE), até a
+/// tolerância. Desde 04/12/2026 (pedido do usuário) o ponto sobre o meio de um trecho não vale mais: vai para o
+/// diagnóstico como <see cref="PipeDepthPointStatus.OnSegmentWithoutVertex"/>. Nada é inventado: sem média, sem interpolação; cada medição guarda o ponto de origem.
 /// Os casos duvidosos não são associados e vão para o diagnóstico (<see cref="PipeDepthPointStatus"/>).
 /// Desempenho: os pontos ficam numa grade espacial; cada trecho só consulta as células por onde passa, então
 /// o custo cresce com o comprimento das linhas e o número de pontos, e não com o produto dos dois.
@@ -289,9 +290,22 @@ public static class PipeDepthAssociator
         PipeDepthOptions options,
         List<PipeDepthMeasurement>[] measurements)
     {
-        var onLine = hits.Where(hit => hit.Distance <= options.Tolerance).ToList();
+        var onLine = hits
+            .Where(hit => hit.Distance <= options.Tolerance && (!options.VertexOnly || hit.VertexIndex is not null))
+            .ToList();
         if (onLine.Count == 0)
         {
+            var onSegment = hits.Where(hit => hit.Distance <= options.Tolerance).ToList();
+            if (onSegment.Count > 0)
+            {
+                return new PointOutcome(
+                    PipeDepthPointStatus.OnSegmentWithoutVertex,
+                    "A linha passa pelo ponto, mas não tem vértice no NODE dele; desenhe a linha presa no NODE (OSNAP NODE).",
+                    onSegment.Select(hit => lines[hit.PipeIndex].CadHandle).ToArray(),
+                    onSegment.Min(hit => hit.Distance),
+                    null);
+            }
+
             if (hits.Count == 0)
             {
                 return new PointOutcome(PipeDepthPointStatus.NoPipe,

@@ -61,3 +61,16 @@
 - **GAE:** novas classes na camada Application (testadas na CI), leitor dos pontos no Cad2026, comando `GEOAUTO3DEPTHSCAN` e pergunta nova na exportação.
 - **GeoMap:** nenhuma mudança de código. O site já mostra as `properties`; a lista de medições aparece como texto JSON.
 - **GAD:** nenhum.
+
+## Emenda 1 — só vértice no NODE, também no texto de profundidade (04/12/2026)
+Pedido do usuário. A equipe desenha a linha **depois** de importar o TG, passando pelo NODE do ponto. Mesmo assim, às vezes o texto de profundidade caía num tubo que passava perto.
+
+- **Regra única, para a tabela de profundidades e para o texto "P.x.xx":** um ponto vale para um tubo só quando o tubo tem um **vértice no NODE** do ponto, até 1 mm.
+  - O ponto no meio de um trecho não vale mais: vai para o diagnóstico como `NO_TRECHO_SEM_VERTICE`.
+  - O texto deixou de procurar o tubo "mais perto" (raios de 10 cm a 5 m).
+- **Encontro de tubos da mesma rede:** o texto se alinha ao tubo que **sai** do ponto; depois a um que passa por ele; por último ao que **chega**. A tabela continua valendo para os dois tubos que se continuam.
+- **Sem tubo no NODE**, ou com tubos de outra rede num ponto sem rede definida: o texto sai **reto** no ponto e o aviso vai para o diagnóstico (`CAD_NETWORK_GEOMETRY_FALLBACK` / `ANNOTATION_LAYOUT_NETWORK_NOT_FOUND`).
+- **Código:**
+  - `PipeDepthAssociator` (`PipeDepthOptions.VertexOnly`; a regra antiga fica só para comparar com as contagens conferidas da auditoria);
+  - `NodeNetworkIndex` e `NetworkAssociationMode.NodeVertex` (Domain, testados);
+  - `AutoCadNetworkGeometryResolver`, que usa os vértices do desenho e amostra a curva também neles.

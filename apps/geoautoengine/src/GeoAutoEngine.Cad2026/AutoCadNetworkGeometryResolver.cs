@@ -65,6 +65,9 @@ internal sealed class AutoCadNetworkGeometryResolver : IDisposable
     private readonly List<CurveEntry> _entries = [];
     private readonly Dictionary<(long X, long Y), List<CurveEntry>> _grid = [];
     private readonly List<CurveEntry> _globalEntries = [];
+    private IReadOnlyList<LayoutNetworkPath>? _networkSnapshot;
+    private NodeNetworkIndex? _nodeIndex;
+    private Dictionary<string, CurveEntry>? _entriesByPath;
     private readonly List<Box2> _existingManholeObstacles = [];
     private readonly List<LayoutObstacle> _capturedObstacles = [];
     private readonly Dictionary<string, ExistingTextSnapshot> _existingGeneratedTexts = new(StringComparer.Ordinal);
@@ -174,7 +177,11 @@ internal sealed class AutoCadNetworkGeometryResolver : IDisposable
                 group.OrderBy(item => item.Kind).ToArray(),
                 legacyByGroup[group.Key]))
             .ToArray();
-        var result = new AnnotationLayoutEngine().Layout(requests, scene);
+        // Pelo NODE (pedido do usuário, 04/12/2026): o texto de profundidade só se alinha ao tubo com vértice no
+        // NODE do ponto, a mesma regra da tabela de profundidades.
+        var result = new AnnotationLayoutEngine(new AnnotationLayoutOptions(
+            associationMode: NetworkAssociationMode.NodeVertex,
+            nodeTolerance: NodeNetworkIndex.DefaultTolerance)).Layout(requests, scene);
         LastLayoutStatistics = result.Statistics;
         if (!string.IsNullOrWhiteSpace(_realityAuditPath))
         {
@@ -325,28 +332,79 @@ internal sealed class AutoCadNetworkGeometryResolver : IDisposable
             LayoutObstacleMeasurementSource.PlannedApproximateMetrics);
     }
 
-    private IReadOnlyList<LayoutNetworkPath> SnapshotNetworks()
+    private IReadOnlyList<LayoutNetworkPath> SnapshotNetworks() => _networkSnapshot ??= BuildNetworkSnapshot();
+
+    private IReadOnlyList<LayoutNetworkPath> BuildNetworkSnapshot()
     {
         var result = new List<LayoutNetworkPath>(_entries.Count);
         foreach (var entry in _entries.OrderBy(item => item.Path, StringComparer.Ordinal))
         {
-            var vertices = SnapshotCurve(entry.ProjectedCurve);
+            var nodes = NodeVertices(entry.ProjectedCurve);
+            var vertices = SnapshotCurve(entry.ProjectedCurve, nodes);
             if (vertices.Count < 2)
             {
                 continue;
             }
 
-            result.Add(new LayoutNetworkPath(
-                entry.Path,
-                entry.Network.NetworkId,
-                entry.Layer,
-                vertices));
+            try
+            {
+                result.Add(new LayoutNetworkPath(
+                    entry.Path,
+                    entry.Network.NetworkId,
+                    entry.Layer,
+                    vertices,
+                    nodes.Count >= 1 ? nodes : null));
+            }
+            catch (ArgumentException)
+            {
+                // Curva degenerada (comprimento zero): não entra na cena.
+            }
         }
 
         return result;
     }
 
-    private static IReadOnlyList<LayoutPoint2> SnapshotCurve(Curve curve)
+    // Vértices do desenho, onde o OSNAP NODE prende: todos os da Polyline; nas outras curvas, as pontas.
+    private static IReadOnlyList<LayoutPoint2> NodeVertices(Curve curve)
+    {
+        try
+        {
+            var points = new List<LayoutPoint2>();
+            switch (curve)
+            {
+                case Polyline polyline:
+                    for (var index = 0; index < polyline.NumberOfVertices; index++)
+                    {
+                        var point = polyline.GetPoint3dAt(index);
+                        points.Add(new LayoutPoint2(point.X, point.Y));
+                    }
+
+                    break;
+                case Polyline2d or Polyline3d:
+                    for (var parameter = Math.Ceiling(curve.StartParam); parameter <= curve.EndParam + 1e-9; parameter++)
+                    {
+                        var point = curve.GetPointAtParameter(parameter);
+                        points.Add(new LayoutPoint2(point.X, point.Y));
+                    }
+
+                    break;
+                default:
+                    points.Add(new LayoutPoint2(curve.StartPoint.X, curve.StartPoint.Y));
+                    points.Add(new LayoutPoint2(curve.EndPoint.X, curve.EndPoint.Y));
+                    break;
+            }
+
+            return points;
+        }
+        catch (Exception exception) when (exception is Autodesk.AutoCAD.Runtime.Exception or ArgumentException or InvalidOperationException)
+        {
+            return [];
+        }
+    }
+
+    // Amostra a curva a cada CurveSnapshotStep e também em cada vértice do desenho, para o trecho que sai do NODE
+    // ter a direção certa nas quinas.
+    private static IReadOnlyList<LayoutPoint2> SnapshotCurve(Curve curve, IReadOnlyList<LayoutPoint2> nodes)
     {
         try
         {
@@ -356,10 +414,40 @@ internal sealed class AutoCadNetworkGeometryResolver : IDisposable
             var segmentCount = Math.Max(1, Math.Min(
                 MaximumCurveSnapshotSegments,
                 checked((int)Math.Ceiling(length / CurveSnapshotStep))));
-            var vertices = new List<LayoutPoint2>(segmentCount + 1);
+            var distances = new List<double>(segmentCount + 1 + nodes.Count);
             for (var index = 0; index <= segmentCount; index++)
             {
-                var distance = startDistance + ((endDistance - startDistance) * index / segmentCount);
+                distances.Add(startDistance + ((endDistance - startDistance) * index / segmentCount));
+            }
+
+            foreach (var node in nodes)
+            {
+                try
+                {
+                    var distance = curve.GetDistAtPoint(new Point3d(node.X, node.Y, curve.StartPoint.Z));
+                    if (NumberCompatibility.IsFinite(distance))
+                    {
+                        distances.Add(Math.Max(
+                            Math.Min(startDistance, endDistance),
+                            Math.Min(Math.Max(startDistance, endDistance), distance)));
+                    }
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception)
+                {
+                    // Vértice fora da curva projetada: fica só a amostragem.
+                }
+            }
+
+            var vertices = new List<LayoutPoint2>(distances.Count);
+            var previous = double.NaN;
+            foreach (var distance in distances.OrderBy(value => value))
+            {
+                if (!double.IsNaN(previous) && distance - previous <= 1e-6)
+                {
+                    continue;
+                }
+
+                previous = distance;
                 var point = curve.GetPointAtDist(distance);
                 vertices.Add(new LayoutPoint2(point.X, point.Y));
             }
@@ -397,12 +485,13 @@ internal sealed class AutoCadNetworkGeometryResolver : IDisposable
                 continue;
             }
 
-            var association = Resolve(item.Anchor, item.ReferenceCurveLayers, allowCrossNetwork: true, inferUnknownNetwork: true);
+            var association = ResolveByNode(item);
             if (association is null)
             {
                 diagnostics.Add(new Diagnostic(
                     "CAD_NETWORK_GEOMETRY_FALLBACK",
-                    $"Sem associação geométrica segura para {item.Content}; aplicada contingência horizontal.",
+                    $"Nenhum tubo da rede tem vértice no NODE do ponto de {item.Content}; o texto saiu reto. " +
+                    "Confira se a linha foi desenhada presa no NODE (OSNAP NODE).",
                     DiagnosticSeverity.Warning,
                     DiagnosticScope.Record,
                     origins: item.Context.Origins));
@@ -546,6 +635,44 @@ internal sealed class AutoCadNetworkGeometryResolver : IDisposable
         return allowCrossNetwork
             ? SelectProgressive(candidates.Where(candidate => !candidate.NetworkMatch))
             : null;
+    }
+
+    // Texto de profundidade/diâmetro pelo NODE (pedido do usuário, 04/12/2026): o tubo com vértice no NODE do ponto,
+    // a mesma escolha do layout V2 (NodeNetworkIndex). Sem ele, null e o texto sai reto.
+    private Association? ResolveByNode(TextPlanItem item)
+    {
+        _nodeIndex ??= new NodeNetworkIndex(SnapshotNetworks());
+        var definition = NetworkCadCatalog.All.FirstOrDefault(candidate =>
+                item.ReferenceCurveLayers.Any(layer => candidate.CurveLayers.Any(curveLayer => LayerMatches(layer, curveLayer))))
+            ?? NetworkCadCatalog.Resolve("Não identificada");
+        var node = _nodeIndex.Find(
+            new LayoutPoint2(item.Anchor.X, item.Anchor.Y),
+            definition.NetworkId,
+            item.ReferenceCurveLayers,
+            NodeNetworkIndex.DefaultTolerance);
+        _entriesByPath ??= _entries
+            .GroupBy(candidate => candidate.Path, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        if (node is null || !_entriesByPath.TryGetValue(node.PathId, out var entry))
+        {
+            return null;
+        }
+
+        var destination = string.Equals(entry.Network.NetworkId, definition.NetworkId, StringComparison.Ordinal)
+            ? null
+            : entry.Network.TextLayer;
+        return ToAssociation(
+            new Candidate(
+                entry,
+                new Point3d(node.Node.X, node.Node.Y, 0),
+                node.Distance,
+                node.Tangent.X,
+                node.Tangent.Y,
+                NetworkMatch: true,
+                ExactLayerMatch: false,
+                entry.Network),
+            NodeNetworkIndex.DefaultTolerance,
+            destination);
     }
 
     private static Association? SelectProgressive(IEnumerable<Candidate> source)
