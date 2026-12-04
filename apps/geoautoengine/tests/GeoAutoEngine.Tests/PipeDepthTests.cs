@@ -64,7 +64,7 @@ public sealed class PipeDepthTests
     [InlineData("XYZ123", false)]
     [InlineData("COISA ESTRANHA", false)]
     [InlineData("192.168.1.1", false)]
-    [InlineData("AP 0.01", false)]
+    [InlineData("CANO 0.01", false)]
     [Trait("Category", "FAST")]
     public void UnknownCodesThatLookLikeADepth_AreFlaggedForCorrection(string description, bool looksLikeDepth)
     {
