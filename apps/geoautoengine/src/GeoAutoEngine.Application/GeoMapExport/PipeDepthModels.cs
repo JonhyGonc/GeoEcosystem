@@ -140,6 +140,12 @@ public static class PipeDepthPointStatus
     public const string NoDepth = "SEM_PROFUNDIDADE";
     public const string ObjectDepth = "PROFUNDIDADE_DE_OBJETO";
     public const string UnknownCode = "CODIGO_DESCONHECIDO";
+
+    /// <summary>
+    /// Código fora do padrão que parece trazer uma profundidade (<see cref="SurveyDepthClassifier.LooksLikeDepth"/>).
+    /// Não é associado; aparece no diagnóstico para a escrita ser corrigida.
+    /// </summary>
+    public const string LooksLikeDepth = "PARECE_PROFUNDIDADE";
     public const string InvalidDepth = "PROFUNDIDADE_INVALIDA";
     public const string NoCode = "SEM_CODIGO";
     public const string Ignored = "IGNORADO";

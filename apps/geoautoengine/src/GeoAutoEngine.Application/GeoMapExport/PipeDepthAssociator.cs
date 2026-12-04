@@ -60,8 +60,12 @@ public static class PipeDepthAssociator
                     outcomes[index] = new PointOutcome(PipeDepthPointStatus.NoDepth, string.Empty);
                     break;
                 case SurveyDepthKind.UnknownCode:
-                    outcomes[index] = new PointOutcome(PipeDepthPointStatus.UnknownCode,
-                        "Código que o interpretador do levantamento não conhece.");
+                    outcomes[index] = SurveyDepthClassifier.LooksLikeDepth(readings[index].NormalizedCode)
+                        ? new PointOutcome(PipeDepthPointStatus.LooksLikeDepth,
+                            "Parece uma profundidade, mas está fora do padrão e não foi usada. Escreva rede + profundidade " +
+                            "+ D e diâmetro, ex.: AP1.20D300 (docs/PADRAO_PROFUNDIDADES_CAMPO.md).")
+                        : new PointOutcome(PipeDepthPointStatus.UnknownCode,
+                            "Código que o interpretador do levantamento não conhece.");
                     break;
                 case SurveyDepthKind.Ignored:
                     outcomes[index] = new PointOutcome(PipeDepthPointStatus.Ignored, string.Empty);

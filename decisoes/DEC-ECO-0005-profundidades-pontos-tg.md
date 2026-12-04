@@ -74,3 +74,10 @@ Pedido do usuário. A equipe desenha a linha **depois** de importar o TG, passan
   - `PipeDepthAssociator` (`PipeDepthOptions.VertexOnly`; a regra antiga fica só para comparar com as contagens conferidas da auditoria);
   - `NodeNetworkIndex` e `NetworkAssociationMode.NodeVertex` (Domain, testados);
   - `AutoCadNetworkGeometryResolver`, que usa os vértices do desenho e amostra a curva também neles.
+
+## Emenda 2 — padrão de escrita para o campo (04/12/2026)
+Pedido do usuário: a equipe de campo às vezes escreve a profundidade de outro jeito. O usuário deixou a escolha com o agente. Sem exemplos reais, o GAE **não** ganhou regras novas de leitura, porque ampliar a leitura sem dados poderia ler errado.
+
+- **Folha para o campo:** `apps/geoautoengine/docs/PADRAO_PROFUNDIDADES_CAMPO.md`, com o formato, os códigos das redes, o que o GAE já corrige e o que evitar.
+- **Aviso no relatório:** um código desconhecido com um número decimal entre 0,05 e 10 m vira `PARECE_PROFUNDIDADE`, com uma linha própria no resumo. Ele não é associado e só aponta a escrita que precisa de correção (`SurveyDepthClassifier.LooksLikeDepth`, testado).
+- **Próximo passo:** com os casos reais do relatório, ampliar as regras de leitura (decisão do usuário, caso a caso).
