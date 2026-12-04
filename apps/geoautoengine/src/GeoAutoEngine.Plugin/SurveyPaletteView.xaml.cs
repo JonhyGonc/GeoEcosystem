@@ -141,17 +141,9 @@ internal sealed partial class SurveyPaletteView : UserControl
         RefreshVideoInspectionCoverageButtons();
     }
 
-    private void ToggleVideoInspectionBreak(object sender, RoutedEventArgs eventArgs)
-    {
-        var settings = PaletteSettingsStore.Load();
-        settings.ApplyVideoInspectionBreak = !settings.ApplyVideoInspectionBreak;
-        PaletteSettingsStore.Save(settings);
-        RefreshVideoInspectionCoverageButtons();
-    }
-
     private void RefreshVideoInspectionCoverageButtons()
     {
-        if (CoverageLinesToggleButton is null || CoverageBreakToggleButton is null)
+        if (CoverageLinesToggleButton is null)
         {
             return;
         }
@@ -160,9 +152,6 @@ internal sealed partial class SurveyPaletteView : UserControl
         CoverageLinesToggleButton.Content = settings.AddVideoInspectionCoverageLines
             ? "Linhas de cobertura: ATIVADAS"
             : "Linhas de cobertura: DESATIVADAS";
-        CoverageBreakToggleButton.Content = settings.ApplyVideoInspectionBreak
-            ? "BREAK no fim da inspeção: ATIVADO"
-            : "BREAK no fim da inspeção: DESATIVADO";
     }
 
     private void ClosePalette(object sender, RoutedEventArgs eventArgs) => GeoAutoEnginePalette.Hide();

@@ -52,6 +52,44 @@ public static class InspectionCoveragePlanner
             fullyInspected);
     }
 
+    /// <summary>
+    /// Parte do tubo que nenhuma filmagem cobriu, em distância desde o início da polilinha, ou <c>null</c> quando
+    /// tudo foi filmado. Desde 04/12/2026 o GAE não corta mais o tubo (sem BREAK) e um tubo pode ter várias
+    /// filmagens, por exemplo uma de cada ponta: a filmagem no sentido da polilinha cobre do início até a metragem
+    /// filmada; a do sentido contrário, do fim para trás.
+    /// </summary>
+    public static (double Start, double End)? Uncovered(
+        double geometryLength,
+        IEnumerable<(InspectionDirection Direction, double InspectedLength)> coverages)
+    {
+        ArgumentNullException.ThrowIfNull(coverages);
+        if (double.IsNaN(geometryLength) || double.IsInfinity(geometryLength) || geometryLength <= Tolerance)
+        {
+            return null;
+        }
+
+        var fromStart = 0.0;
+        var fromEnd = 0.0;
+        foreach (var (direction, inspected) in coverages)
+        {
+            var length = double.IsNaN(inspected) || double.IsInfinity(inspected)
+                ? 0.0
+                : Math.Min(Math.Max(0.0, inspected), geometryLength);
+            if (direction == InspectionDirection.Forward)
+            {
+                fromStart = Math.Max(fromStart, length);
+            }
+            else
+            {
+                fromEnd = Math.Max(fromEnd, length);
+            }
+        }
+
+        var start = fromStart;
+        var end = geometryLength - fromEnd;
+        return end - start > Tolerance ? (start, end) : null;
+    }
+
     private static double FarthestValidInspectionDistance(
         IReadOnlyList<PositionedInspectionEvent>? positionedEvents)
     {

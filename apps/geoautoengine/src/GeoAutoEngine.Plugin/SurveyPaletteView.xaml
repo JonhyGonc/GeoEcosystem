@@ -367,12 +367,7 @@
                                     Click="ToggleVideoInspectionCoverageLines"
                                     Margin="0,4,0,0"
                                     Content="Linhas de cobertura: ATIVADAS" />
-                            <Button x:Name="CoverageBreakToggleButton"
-                                    Style="{StaticResource SecondaryButton}"
-                                    Click="ToggleVideoInspectionBreak"
-                                    Margin="0,8,0,0"
-                                    Content="BREAK no fim da inspeção: ATIVADO" />
-                            <TextBlock Text="Os controles são independentes. Desativar o BREAK impede novas divisões e não une automaticamente redes já quebradas."
+                            <TextBlock Text="O tubo não é mais cortado (BREAK): a linha verde mostra o que a filmagem cobriu e a vermelha o que nenhuma filmagem do tubo cobriu. Um tubo pode receber mais de uma filmagem, por exemplo uma de cada ponta."
                                        Foreground="{StaticResource VeryMutedBrush}" FontSize="11"
                                        TextWrapping="Wrap" Margin="0,8,0,0" />
                         </StackPanel>

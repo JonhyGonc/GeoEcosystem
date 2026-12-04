@@ -70,3 +70,13 @@
   - armazenamento e rota das imagens;
   - foto no painel da feição;
   - teste cruzado com uma amostra de pacote gerada pelo GAE.
+
+## Emenda 1 — sem BREAK e várias filmagens por tubo (04/12/2026)
+Pedido do usuário. O BREAK cortava a polilinha quando a filmagem cobria só parte do tubo. No GeoMap, o tubo virava dois pedaços, cada um com só parte das profundidades ("fica muito errado").
+
+- **Decidido:**
+  - o GAE não corta mais o tubo ao gerar a vídeo-inspeção, e a opção de BREAK saiu da paleta;
+  - um tubo pode receber **várias filmagens**, por exemplo uma de cada ponta. Cada associação guarda o sentido, e as anomalias de todas caem no mesmo tubo, no GAE e no pacote do GeoMap;
+  - as linhas de cobertura continuam por cima do tubo, sem cortá-lo: a verde mostra o que cada filmagem cobriu; a vermelha, o que **nenhuma** filmagem do tubo cobriu;
+  - os desenhos cortados antes disso ficam como estão (escolha do usuário); o GAE só valida os cortes antigos, sem criar novos.
+- **Código:** `InspectionCoveragePlanner.Uncovered` (Application, testado) e `AutoCadInspectionCoverageController` (Cad).

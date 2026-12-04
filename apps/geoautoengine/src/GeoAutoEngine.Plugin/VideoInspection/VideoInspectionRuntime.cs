@@ -166,9 +166,7 @@ internal static class VideoInspectionRuntime
             CurrentSession!,
             section,
             positioned,
-            new AutoCadInspectionCoverageOptions(
-                settings.AddVideoInspectionCoverageLines,
-                settings.ApplyVideoInspectionBreak));
+            new AutoCadInspectionCoverageOptions(settings.AddVideoInspectionCoverageLines));
         var invalid = positioned.Count(item => !item.CanCommit);
         if (invalid == 0)
         {
@@ -204,7 +202,6 @@ internal static class VideoInspectionRuntime
                 $"TransactionCommitted={result.TransactionCommitted}; CurrentSpace={result.CurrentSpaceName}; " +
                 $"CurrentSpaceIsModelSpace={result.CurrentSpaceIsModelSpace}; TargetSpace={result.TargetSpaceName}; " +
                 $"CoverageLinesEnabled={settings.AddVideoInspectionCoverageLines}; " +
-                $"CoverageBreakEnabled={settings.ApplyVideoInspectionBreak}; " +
                 $"CoverageInspected={coverage.InspectedLength:F3}; " +
                 $"CoverageRemaining={coverage.RemainingLength:F3}; " +
                 $"CoverageBreakApplied={coverage.BreakApplied}.";
