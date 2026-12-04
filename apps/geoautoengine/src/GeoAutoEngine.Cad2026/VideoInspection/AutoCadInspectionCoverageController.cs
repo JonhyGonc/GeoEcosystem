@@ -6,9 +6,8 @@ using GeoAutoEngine.Application.VideoInspection;
 
 namespace GeoAutoEngine.Cad2026.VideoInspection;
 
-public sealed record AutoCadInspectionCoverageOptions(
-    bool AddCoverageLines,
-    bool ApplyBreak);
+/// <param name="AddCoverageLines">Desenha as linhas coloridas da cobertura por cima do tubo.</param>
+public sealed record AutoCadInspectionCoverageOptions(bool AddCoverageLines);
 
 public sealed record AutoCadInspectionCoverageResult(
     double InspectedLength,
@@ -18,9 +17,10 @@ public sealed record AutoCadInspectionCoverageResult(
     string InterruptedLayer);
 
 /// <summary>
-/// Cobertura simples por segmento físico.
-/// Cada associação trabalha somente com a Polyline física selecionada. Depois de um
-/// BREAK, o segmento restante é uma nova Polyline física e pode ser associado a outra filmagem.
+/// Cobertura da filmagem desenhada por cima do tubo, sem cortá-lo.
+/// Desde 04/12/2026 (pedido do usuário) não há BREAK: o tubo fica inteiro, um tubo pode ter várias filmagens
+/// (por exemplo, uma de cada ponta), a linha verde é o que esta filmagem cobriu e a vermelha é o que nenhuma
+/// filmagem do tubo cobriu. Desenhos cortados antes disso ficam como estão (<see cref="ReapplyExistingBreak"/>).
 /// </summary>
 public sealed class AutoCadInspectionCoverageController
 {
@@ -137,12 +137,25 @@ public sealed class AutoCadInspectionCoverageController
             association.Direction,
             positionedEvents);
 
+        // As outras filmagens do mesmo tubo entram na conta da parte vermelha.
+        var coverages = session.Sections
+            .Where(other => other.SectionId != section.SectionId &&
+                other.Association is { } otherAssociation &&
+                string.Equals(otherAssociation.GeometryHandle, association.GeometryHandle, StringComparison.OrdinalIgnoreCase))
+            .Select(other => (
+                other.Association!.Direction,
+                InspectionCoveragePlanner.Create(other.InvestigatedMeters, source.Length, other.Association!.Direction)
+                    .InspectedLength))
+            .Append((association.Direction, plan.InspectedLength))
+            .ToArray();
+        var uncovered = InspectionCoveragePlanner.Uncovered(plan.GeometryLength, coverages);
+
         document.Editor.WriteMessage(
-            $"\nGeoAutoEngine VI cobertura V3: handle={association.GeometryHandle}; " +
+            $"\nGeoAutoEngine VI cobertura: handle={association.GeometryHandle}; " +
             $"geometria={plan.GeometryLength:0.###} m; filmado={plan.InspectedLength:0.###} m; " +
-            $"restante={plan.RemainingLength:0.###} m; direção={association.Direction}; " +
-            $"RequiresBreak={plan.RequiresBreak}; linhas={options.AddCoverageLines}; " +
-            $"BREAK={options.ApplyBreak}.\n");
+            $"filmagens no tubo={coverages.Length}; sem filmagem=" +
+            $"{(uncovered is { } gap ? $"{gap.Start:0.###} a {gap.End:0.###} m" : "nada")}; " +
+            $"direção={association.Direction}; linhas={options.AddCoverageLines}.\n");
 
         var inspectedOverlay = ResolvePolyline(
             document.Database,
@@ -154,147 +167,58 @@ public sealed class AutoCadInspectionCoverageController
             transaction,
             state?.InterruptedOverlayHandle,
             OpenMode.ForWrite);
-        Polyline? physicalRemainder = null;
-        var breakApplied = false;
 
-        if (plan.RequiresBreak)
+        var inspectedStart = association.Direction == InspectionDirection.Forward
+            ? 0.0
+            : plan.GeometryLength - plan.InspectedLength;
+        using var inspectedPiece = plan.InspectedLength > InspectionCoveragePlanner.Tolerance
+            ? ExtractPiece(source, inspectedStart, inspectedStart + plan.InspectedLength)
+            : null;
+        using var uncoveredPiece = uncovered is { } interval
+            ? ExtractPiece(source, interval.Start, interval.End)
+            : null;
+
+        if (options.AddCoverageLines && inspectedPiece is not null)
         {
-            using var split = Split(source, plan.SplitCadDistance);
-            var inspectedPiece = association.Direction == InspectionDirection.Forward
-                ? split.First
-                : split.Second;
-            var remainingPiece = association.Direction == InspectionDirection.Forward
-                ? split.Second
-                : split.First;
-
-            Polyline inspectedGeometry;
-            Polyline remainingGeometry;
-            if (options.ApplyBreak)
-            {
-                physicalRemainder = (Polyline)source.Clone();
-                CopyGeometry(remainingPiece, physicalRemainder);
-                CopyGeometry(inspectedPiece, source);
-                modelSpace.AppendEntity(physicalRemainder);
-                transaction.AddNewlyCreatedDBObject(physicalRemainder, true);
-                inspectedGeometry = source;
-                remainingGeometry = physicalRemainder;
-                breakApplied = true;
-            }
-            else
-            {
-                inspectedGeometry = inspectedPiece;
-                remainingGeometry = remainingPiece;
-            }
-
-            if (options.AddCoverageLines)
-            {
-                var inspectedLayer = EnsureLayer(
-                    document.Database,
-                    transaction,
-                    InspectedLayerName,
-                    InspectedLayerColorIndex);
-                var interruptedLayer = EnsureLayer(
-                    document.Database,
-                    transaction,
-                    InterruptedLayerName,
-                    InterruptedLayerColorIndex);
-
-                inspectedOverlay = UpsertOverlay(
-                    document.Database,
-                    modelSpace,
-                    transaction,
-                    inspectedOverlay,
-                    inspectedGeometry,
-                    inspectedLayer,
-                    session.ReportId,
-                    section.SectionId,
-                    InspectedComponent,
-                    source.Handle.ToString());
-                interruptedOverlay = UpsertOverlay(
-                    document.Database,
-                    modelSpace,
-                    transaction,
-                    interruptedOverlay,
-                    remainingGeometry,
-                    interruptedLayer,
-                    session.ReportId,
-                    section.SectionId,
-                    InterruptedComponent,
-                    breakApplied
-                        ? physicalRemainder!.Handle.ToString()
-                        : source.Handle.ToString());
-                BringToFront(modelSpace, transaction, inspectedOverlay, interruptedOverlay);
-            }
-            else
-            {
-                Erase(inspectedOverlay);
-                Erase(interruptedOverlay);
-                inspectedOverlay = null;
-                interruptedOverlay = null;
-            }
-        }
-        else if (plan.IsFullyInspected)
-        {
-            if (options.AddCoverageLines)
-            {
-                var inspectedLayer = EnsureLayer(
-                    document.Database,
-                    transaction,
-                    InspectedLayerName,
-                    InspectedLayerColorIndex);
-                inspectedOverlay = UpsertOverlay(
-                    document.Database,
-                    modelSpace,
-                    transaction,
-                    inspectedOverlay,
-                    source,
-                    inspectedLayer,
-                    session.ReportId,
-                    section.SectionId,
-                    InspectedComponent,
-                    source.Handle.ToString());
-                Erase(interruptedOverlay);
-                interruptedOverlay = null;
-                BringToFront(modelSpace, transaction, inspectedOverlay);
-            }
-            else
-            {
-                Erase(inspectedOverlay);
-                Erase(interruptedOverlay);
-                inspectedOverlay = null;
-                interruptedOverlay = null;
-            }
+            inspectedOverlay = UpsertOverlay(
+                document.Database,
+                modelSpace,
+                transaction,
+                inspectedOverlay,
+                inspectedPiece,
+                EnsureLayer(document.Database, transaction, InspectedLayerName, InspectedLayerColorIndex),
+                session.ReportId,
+                section.SectionId,
+                InspectedComponent,
+                source.Handle.ToString());
         }
         else
         {
             Erase(inspectedOverlay);
             inspectedOverlay = null;
-            if (options.AddCoverageLines)
-            {
-                var interruptedLayer = EnsureLayer(
-                    document.Database,
-                    transaction,
-                    InterruptedLayerName,
-                    InterruptedLayerColorIndex);
-                interruptedOverlay = UpsertOverlay(
-                    document.Database,
-                    modelSpace,
-                    transaction,
-                    interruptedOverlay,
-                    source,
-                    interruptedLayer,
-                    session.ReportId,
-                    section.SectionId,
-                    InterruptedComponent,
-                    source.Handle.ToString());
-                BringToFront(modelSpace, transaction, interruptedOverlay);
-            }
-            else
-            {
-                Erase(interruptedOverlay);
-                interruptedOverlay = null;
-            }
         }
+
+        if (options.AddCoverageLines && uncoveredPiece is not null)
+        {
+            interruptedOverlay = UpsertOverlay(
+                document.Database,
+                modelSpace,
+                transaction,
+                interruptedOverlay,
+                uncoveredPiece,
+                EnsureLayer(document.Database, transaction, InterruptedLayerName, InterruptedLayerColorIndex),
+                session.ReportId,
+                section.SectionId,
+                InterruptedComponent,
+                source.Handle.ToString());
+        }
+        else
+        {
+            Erase(interruptedOverlay);
+            interruptedOverlay = null;
+        }
+
+        BringToFront(modelSpace, transaction, inspectedOverlay, interruptedOverlay);
 
         SaveState(
             document.Database,
@@ -303,24 +227,24 @@ public sealed class AutoCadInspectionCoverageController
             section.SectionId,
             new CoverageState(
                 association.GeometryHandle,
-                HandleOf(physicalRemainder),
+                null,
                 HandleOf(inspectedOverlay),
                 HandleOf(interruptedOverlay),
                 plan.GeometryLength,
                 plan.InspectedLength,
-                breakApplied));
+                false));
 
         transaction.Commit();
         document.Editor.Regen();
         document.Editor.UpdateScreen();
         document.Editor.WriteMessage(
-            $"\nGeoAutoEngine VI cobertura V3 concluída: verde={(inspectedOverlay is null ? "não" : "sim")}; " +
-            $"BREAK={breakApplied}; vermelho={(interruptedOverlay is null ? "não" : "sim")}.\n");
+            $"\nGeoAutoEngine VI cobertura concluída sem cortar o tubo: verde={(inspectedOverlay is null ? "não" : "sim")}; " +
+            $"vermelho={(interruptedOverlay is null ? "não" : "sim")}.\n");
 
         return new AutoCadInspectionCoverageResult(
             plan.InspectedLength,
-            plan.RemainingLength,
-            breakApplied,
+            uncovered is { } remaining ? remaining.End - remaining.Start : 0.0,
+            false,
             InspectedLayerName,
             InterruptedLayerName);
     }
@@ -498,6 +422,47 @@ public sealed class AutoCadInspectionCoverageController
         }
 
         return Math.Abs(source.Length + remainder.Length - state.OriginalLength) <= StateLengthTolerance;
+    }
+
+    // Pedaço do tubo entre duas distâncias desde o início, como uma Polyline fora do desenho (só para copiar a
+    // geometria para a linha de cobertura). Devolve null quando o pedaço é praticamente vazio.
+    private static Polyline? ExtractPiece(Polyline source, double start, double end)
+    {
+        var length = source.Length;
+        start = Math.Max(0.0, start);
+        end = Math.Min(length, end);
+        if (end - start <= GeometryTolerance)
+        {
+            return null;
+        }
+
+        var current = (Polyline)source.Clone();
+        try
+        {
+            if (start > GeometryTolerance)
+            {
+                using var pair = Split(current, start);
+                var second = (Polyline)pair.Second.Clone();
+                current.Dispose();
+                current = second;
+            }
+
+            var wanted = end - start;
+            if (wanted < current.Length - GeometryTolerance)
+            {
+                using var pair = Split(current, wanted);
+                var first = (Polyline)pair.First.Clone();
+                current.Dispose();
+                current = first;
+            }
+
+            return current;
+        }
+        catch
+        {
+            current.Dispose();
+            throw;
+        }
     }
 
     private static SplitPair Split(Polyline source, double cadDistance)

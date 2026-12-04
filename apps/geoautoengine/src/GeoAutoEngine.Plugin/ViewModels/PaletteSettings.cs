@@ -10,7 +10,6 @@ internal sealed class PaletteSettingsData
     public bool OpenPaletteOnStartup { get; set; } = true;
     public int VideoInspectionScaleDenominator { get; set; } = 250;
     public bool AddVideoInspectionCoverageLines { get; set; } = true;
-    public bool ApplyVideoInspectionBreak { get; set; } = true;
 }
 
 internal static class PaletteSettingsStore
@@ -35,11 +34,9 @@ internal static class PaletteSettingsStore
                 settings.VideoInspectionScaleDenominator = InspectionCalloutScaleProfile.Default.ScaleDenominator;
             }
 
-            // Durante a estabilização da cobertura, estes recursos ficam obrigatoriamente ativos.
-            // Isso remove os toggles da equação de diagnóstico: clicar nos botões não pode
-            // desativar linha verde/vermelha nem o BREAK.
+            // Durante a estabilização da cobertura, as linhas verde/vermelha ficam obrigatoriamente ativas.
+            // O BREAK foi removido em 04/12/2026 (pedido do usuário): o GAE não corta mais o tubo.
             settings.AddVideoInspectionCoverageLines = true;
-            settings.ApplyVideoInspectionBreak = true;
             return settings;
         }
         catch (Exception exception)
@@ -48,7 +45,6 @@ internal static class PaletteSettingsStore
             return new PaletteSettingsData
             {
                 AddVideoInspectionCoverageLines = true,
-                ApplyVideoInspectionBreak = true,
             };
         }
     }
@@ -62,9 +58,8 @@ internal static class PaletteSettingsStore
                 settings.VideoInspectionScaleDenominator = InspectionCalloutScaleProfile.Default.ScaleDenominator;
             }
 
-            // Mantém cobertura e BREAK ativos mesmo se a interface tentar alterná-los.
+            // Mantém as linhas de cobertura ativas mesmo se a interface tentar alterná-las.
             settings.AddVideoInspectionCoverageLines = true;
-            settings.ApplyVideoInspectionBreak = true;
 
             Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
             File.WriteAllText(SettingsPath, JsonSerializer.Serialize(settings, new JsonSerializerOptions
