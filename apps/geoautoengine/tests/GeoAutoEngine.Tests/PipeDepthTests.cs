@@ -488,7 +488,8 @@ public sealed class PipeDepthTests
                 Point("Pt2", "AP1.45D300", 688110, 7086400),
                 Point("Pt3", "AP1.70D300", 688115, 7086400),
             ],
-            Metres);
+            // A amostra validada pelo GeoMap tem o Pt3 no meio do trecho (regra antiga); o teste é da exportação.
+            MetresWithSegments);
         var request = new GeoMapExportRequest(
             "EPSG:31982",
             "metre",
