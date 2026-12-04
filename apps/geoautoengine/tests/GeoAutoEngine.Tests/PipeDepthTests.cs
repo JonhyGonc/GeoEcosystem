@@ -9,6 +9,9 @@ public sealed class PipeDepthTests
 {
     private static readonly PipeDepthOptions Metres = PipeDepthOptions.ForUnits("metre");
 
+    // Regra antiga (até 04/12/2026): o ponto sobre o meio de um trecho também valia.
+    private static readonly PipeDepthOptions MetresWithSegments = Metres with { VertexOnly = false };
+
     [Theory]
     [InlineData("AP1.20D300", 1.2, "Águas pluviais", 300d)]
     [InlineData("AP1.45D300", 1.45, "Águas pluviais", 300d)]
@@ -111,9 +114,29 @@ public sealed class PipeDepthTests
 
     [Fact]
     [Trait("Category", "FAST")]
-    public void PointInTheMiddleOfAStraightSegment_IsAssociatedWithItsPosition()
+    public void PointInTheMiddleOfASegment_IsNotAssociatedWithoutAVertexOnTheNode()
     {
+        // Pedido do usuário (04/12/2026): só vale o vértice preso no NODE do ponto.
         var analysis = Analyze([Line("L1", (0, 0), (10, 0), (10, 10))], [Point("P1", "AP0.90", 10, 4)]);
+
+        var point = Assert.Single(analysis.Points);
+        Assert.Equal(PipeDepthPointStatus.OnSegmentWithoutVertex, point.Status);
+        Assert.Equal(new[] { "L1" }, point.PipeHandles);
+        Assert.Contains("NODE", point.Observation, StringComparison.Ordinal);
+        Assert.Empty(analysis.ByHandle["L1"].Measurements);
+        Assert.Contains(
+            PipeDepthReport.SummaryLines(analysis),
+            line => line.Contains("sem vértice no NODE", StringComparison.Ordinal) && line.EndsWith(" 1", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("Category", "FAST")]
+    public void OldRule_PointInTheMiddleOfAStraightSegment_WasAssociatedWithItsPosition()
+    {
+        var analysis = PipeDepthAssociator.Analyze(
+            [Line("L1", (0, 0), (10, 0), (10, 10))],
+            [Point("P1", "AP0.90", 10, 4)],
+            MetresWithSegments);
 
         var measurement = Assert.Single(analysis.ByHandle["L1"].Measurements);
         Assert.Equal(PipeDepthMethods.Segment, measurement.Method);
@@ -131,8 +154,11 @@ public sealed class PipeDepthTests
         // Semicírculo de raio 5 de (0,0) a (10,0), passando por (5,-5) (bulge 1 = anti-horário).
         var arc = Line("L1", (0, 0), (10, 0)) with { Bulges = [1, 0] };
 
-        var analysis = Analyze([arc], [Point("P1", "AP1.10", 5, -5)]);
+        var analysis = PipeDepthAssociator.Analyze([arc], [Point("P1", "AP1.10", 5, -5)], MetresWithSegments);
 
+        Assert.Equal(
+            PipeDepthPointStatus.OnSegmentWithoutVertex,
+            Assert.Single(Analyze([arc], [Point("P1", "AP1.10", 5, -5)]).Points).Status);
         var measurement = Assert.Single(analysis.ByHandle["L1"].Measurements);
         Assert.Equal(PipeDepthMethods.Segment, measurement.Method);
         Assert.Equal(Math.PI * 5 / 2, measurement.Station, 6);
@@ -324,7 +350,7 @@ public sealed class PipeDepthTests
     {
         var feet = PipeDepthOptions.ForUnits("foot");
         var analysis = PipeDepthAssociator.Analyze(
-            [Line("L1", (0, 0), (100, 0))],
+            [Line("L1", (0, 0), (50, 0), (70, 0), (100, 0))],
             [Point("P1", "AP1.20", 50, 0.002), Point("P2", "AP1.20", 70, 0.005)],
             feet);
 
@@ -380,7 +406,8 @@ public sealed class PipeDepthTests
         // As contagens foram conferidas com uma reimplementação independente (em Python) da mesma regra.
         var (lines, surveyPoints) = ReadAuditDrawing(file);
 
-        var analysis = PipeDepthAssociator.Analyze(lines, surveyPoints, Metres);
+        // As contagens conferidas são da regra antiga (vértice ou trecho); a regra nova é conferida abaixo.
+        var analysis = PipeDepthAssociator.Analyze(lines, surveyPoints, MetresWithSegments);
 
         var actual = new[]
         {
@@ -392,6 +419,28 @@ public sealed class PipeDepthTests
         Assert.Equal(new[] { pipes, points, depthPoints, associated, shared, ambiguous, near, noPipe, pipesWithMeasurements }, actual);
         Assert.All(analysis.Pipes.SelectMany(pipe => pipe.Measurements), measurement =>
             Assert.True(measurement.Distance <= PipeDepthOptions.DefaultToleranceMetres));
+
+        // Regra nova (só vértice no NODE): toda medição está num vértice, e só sai da associação quem estava sobre
+        // uma linha (associado, compartilhado, ambíguo ou em conflito).
+        var vertexOnly = PipeDepthAssociator.Analyze(lines, surveyPoints, Metres);
+        Assert.All(vertexOnly.Pipes.SelectMany(pipe => pipe.Measurements), measurement =>
+            Assert.NotNull(measurement.VertexIndex));
+        string[] onLineBefore =
+        [
+            PipeDepthPointStatus.Associated, PipeDepthPointStatus.Shared, PipeDepthPointStatus.Ambiguous,
+            PipeDepthPointStatus.NetworkConflict, PipeDepthPointStatus.DiameterConflict,
+        ];
+        for (var index = 0; index < vertexOnly.Points.Count; index++)
+        {
+            if (vertexOnly.Points[index].Status == PipeDepthPointStatus.OnSegmentWithoutVertex)
+            {
+                Assert.Contains(analysis.Points[index].Status, onLineBefore);
+            }
+        }
+
+        Assert.True(
+            vertexOnly.CountPoints(PipeDepthPointStatus.Associated) + vertexOnly.CountPoints(PipeDepthPointStatus.Shared) <=
+            associated + shared + ambiguous);
     }
 
     [Fact]

@@ -31,14 +31,19 @@ public static class SurveyNodeSources
 /// Limites da associação. As distâncias estão em metros; <see cref="DrawingUnitsPerMetre"/> converte para a
 /// unidade do desenho. Os valores padrão são propostas (ver o marco das profundidades) até o usuário aprovar.
 /// </summary>
-/// <param name="ToleranceMetres">Distância máxima entre o ponto e a linha para associar (vértice ou trecho).</param>
+/// <param name="ToleranceMetres">Distância máxima entre o NODE do ponto e o vértice da linha para associar.</param>
 /// <param name="NearRadiusMetres">Até essa distância o ponto é relatado como "próximo", mas não é associado.</param>
 /// <param name="MaximumDepthMetres">Profundidade acima disso é tratada como inválida.</param>
+/// <param name="VertexOnly">
+/// Só vale ponto num vértice da linha (padrão desde 04/12/2026). <c>false</c> também aceita o ponto sobre um trecho, a regra
+/// antiga, mantida para comparar com as contagens conferidas da auditoria.
+/// </param>
 public sealed record PipeDepthOptions(
     double ToleranceMetres = PipeDepthOptions.DefaultToleranceMetres,
     double NearRadiusMetres = PipeDepthOptions.DefaultNearRadiusMetres,
     double MaximumDepthMetres = PipeDepthOptions.DefaultMaximumDepthMetres,
-    double DrawingUnitsPerMetre = 1)
+    double DrawingUnitsPerMetre = 1,
+    bool VertexOnly = true)
 {
     public const double DefaultToleranceMetres = 0.001;
     public const double DefaultNearRadiusMetres = 0.10;
@@ -115,6 +120,12 @@ public static class PipeDepthPointStatus
     public const string Shared = "ASSOCIADO_COMPARTILHADO";
     public const string NoPipe = "SEM_TUBULACAO";
     public const string NearNotAssociated = "PROXIMO_NAO_ASSOCIADO";
+
+    /// <summary>
+    /// A linha passa pelo NODE do ponto, mas não tem vértice ali. Desde 04/12/2026 (pedido do usuário) só vale o
+    /// vértice preso no NODE: a equipe desenha a linha passando pelo NODE depois de importar o TG.
+    /// </summary>
+    public const string OnSegmentWithoutVertex = "NO_TRECHO_SEM_VERTICE";
 
     /// <summary>
     /// Segundo ponto do par que a equipe de campo marca para sinalizar o caminho da rede: está ao lado de um ponto

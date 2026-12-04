@@ -252,11 +252,16 @@ public sealed record LayoutObstacle
 
 public sealed record LayoutNetworkPath
 {
+    /// <param name="nodeVertices">
+    /// Vértices do desenho (onde o OSNAP NODE prende), para a associação pelo NODE. Sem eles, valem os
+    /// <paramref name="vertices"/>.
+    /// </param>
     public LayoutNetworkPath(
         string id,
         string semanticId,
         string layer,
-        IEnumerable<LayoutPoint2> vertices)
+        IEnumerable<LayoutPoint2> vertices,
+        IEnumerable<LayoutPoint2>? nodeVertices = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(semanticId);
@@ -272,6 +277,7 @@ public sealed record LayoutNetworkPath
         SemanticId = semanticId;
         Layer = layer;
         Vertices = snapshot;
+        NodeVertices = nodeVertices is null ? snapshot : CollectionSnapshot.List(nodeVertices, nameof(nodeVertices));
     }
 
     public string Id { get; }
@@ -281,6 +287,9 @@ public sealed record LayoutNetworkPath
     public string Layer { get; }
 
     public IReadOnlyList<LayoutPoint2> Vertices { get; }
+
+    /// <summary>Vértices do desenho, para a associação pelo NODE (<see cref="NodeNetworkIndex"/>).</summary>
+    public IReadOnlyList<LayoutPoint2> NodeVertices { get; }
 }
 
 public sealed record LayoutTextPlacement
@@ -467,7 +476,9 @@ public sealed record AnnotationLayoutOptions
         double existingMovementBudgetMultiplier = 2.0,
         double approximateContactToleranceFactor = 0.05,
         double visualContactToleranceFactor = 0.02,
-        AnnotationLayoutStrategy strategy = AnnotationLayoutStrategy.HybridSimple)
+        AnnotationLayoutStrategy strategy = AnnotationLayoutStrategy.HybridSimple,
+        NetworkAssociationMode associationMode = NetworkAssociationMode.Proximity,
+        double nodeTolerance = NodeNetworkIndex.DefaultTolerance)
     {
         var positive = new[] { clearance, associationDistance, maximumDisplacement, spatialCellSize };
         if (positive.Any(value => !NumberCompatibility.IsFinite(value) || value <= 0) ||
@@ -487,7 +498,9 @@ public sealed record AnnotationLayoutOptions
             !NumberCompatibility.IsFinite(existingMovementBudgetMultiplier) || existingMovementBudgetMultiplier < 1 ||
             !NumberCompatibility.IsFinite(approximateContactToleranceFactor) || approximateContactToleranceFactor < 0 ||
             !NumberCompatibility.IsFinite(visualContactToleranceFactor) || visualContactToleranceFactor < 0 ||
-            !Enum.IsDefined(typeof(AnnotationLayoutStrategy), strategy))
+            !Enum.IsDefined(typeof(AnnotationLayoutStrategy), strategy) ||
+            !Enum.IsDefined(typeof(NetworkAssociationMode), associationMode) ||
+            !NumberCompatibility.IsFinite(nodeTolerance) || nodeTolerance <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(clearance));
         }
@@ -513,6 +526,8 @@ public sealed record AnnotationLayoutOptions
         ApproximateContactToleranceFactor = approximateContactToleranceFactor;
         VisualContactToleranceFactor = visualContactToleranceFactor;
         Strategy = strategy;
+        AssociationMode = associationMode;
+        NodeTolerance = nodeTolerance;
     }
 
     public double Clearance { get; }
@@ -556,6 +571,12 @@ public sealed record AnnotationLayoutOptions
     public double VisualContactToleranceFactor { get; }
 
     public AnnotationLayoutStrategy Strategy { get; }
+
+    /// <summary>Como o texto escolhe o tubo; o GAE usa <see cref="NetworkAssociationMode.NodeVertex"/> desde 04/12/2026.</summary>
+    public NetworkAssociationMode AssociationMode { get; }
+
+    /// <summary>Distância máxima entre o NODE do ponto e o vértice do tubo (unidade do desenho).</summary>
+    public double NodeTolerance { get; }
 }
 
 public sealed record MovementBudget
