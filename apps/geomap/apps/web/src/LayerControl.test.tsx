@@ -74,7 +74,7 @@ describe('LayerControl', () => {
       />,
     )
 
-    expect(screen.getByRole('heading', { name: 'Anomalias da inspeção' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Inspeção robotizada' })).toBeInTheDocument()
     expect(screen.getAllByRole('list')).toHaveLength(2)
     expect(screen.getByText('vermelho: grave · laranja: demais')).toBeInTheDocument()
     expect(screen.queryByText('inspection-anomalies')).not.toBeInTheDocument()

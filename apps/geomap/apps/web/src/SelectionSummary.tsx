@@ -35,6 +35,7 @@ export function SelectionSummary({
   inspectionState = { kind: 'idle' },
   photoUrl,
 }: SelectionSummaryProps) {
+  const closeLabel = presentation ? 'Fechar' : 'Limpar seleção'
   if (isInspectionAnomalyNetwork({ type: selection.networkType })) {
     return (
       <AnomalySummary
@@ -43,7 +44,7 @@ export function SelectionSummary({
         detailsState={detailsState}
         onClear={onClear}
         onRetry={onRetry}
-        presentation={presentation}
+        closeLabel={closeLabel}
       />
     )
   }
@@ -56,128 +57,183 @@ export function SelectionSummary({
           sourceLayer: detailsState.kind === 'ready' ? detailsState.details.sourceLayer : null,
         })
       : null
-  const inspectionBlock = inspection && (
-    <>
-      <InspectionBlock inspection={inspection} />
-      <h3 className="selection-summary__pipe-heading">Dados do tubo</h3>
-    </>
+  const presented = presentation
+    ? presentFeature(selection, detailsState.kind === 'ready' ? detailsState.details : null)
+    : null
+  const pipeData = presented ? (
+    <PresentedAttributes state={detailsState} attributes={presented.attributes} onRetry={onRetry} />
+  ) : (
+    <TechnicalData selection={selection} state={detailsState} onRetry={onRetry} />
   )
-  const withInspection = inspection ? ' selection-summary--with-inspection' : ''
-
-  if (presentation) {
-    const presented = presentFeature(
-      selection,
-      detailsState.kind === 'ready' ? detailsState.details : null,
-    )
-    return (
-      <aside
-        className={`selection-summary selection-summary--presentation${withInspection}`}
-        aria-label="Elemento selecionado"
-        aria-live="polite"
-      >
-        {inspectionBlock}
-        <div className="selection-summary__heading">
-          <span
-            className="selection-summary__swatch"
-            style={{ backgroundColor: selection.color }}
-            aria-hidden="true"
-          />
-          <div>
-            <span className="selection-summary__eyebrow">{presented.kindLabel}</span>
-            <strong>{presented.title}</strong>
-          </div>
-        </div>
-        <section className="selection-summary__attributes" aria-label="Informações">
-          <h3>Informações</h3>
-          <PresentedAttributes
-            state={detailsState}
-            attributes={presented.attributes}
-            onRetry={onRetry}
-          />
-        </section>
-        <button
-          className="selection-summary__clear"
-          type="button"
-          onClick={onClear}
-        >
-          Fechar
-        </button>
-      </aside>
-    )
-  }
 
   return (
     <aside
-      className={`selection-summary${withInspection}`}
+      className={`panel detail-panel${presentation ? ' detail-panel--presentation' : ''}`}
       aria-label="Elemento selecionado"
       aria-live="polite"
     >
-      {inspectionBlock}
-      <div className="selection-summary__heading">
-        <span
-          className="selection-summary__swatch"
-          style={{ backgroundColor: selection.color }}
-          aria-hidden="true"
-        />
-        <div>
-          <span className="selection-summary__eyebrow">Elemento selecionado</span>
-          <strong>{selection.networkName}</strong>
-        </div>
-      </div>
-      <dl>
-        <div>
-          <dt>Tipo</dt>
-          <dd>{selection.networkType}</dd>
-        </div>
-        <div>
-          <dt>ID</dt>
-          <dd title={selection.featureId}>{selection.featureId}</dd>
-        </div>
-      </dl>
-      <section className="selection-summary__attributes" aria-label="Atributos">
-        <h3>Atributos</h3>
-        <FeatureAttributes state={detailsState} onRetry={onRetry} />
-      </section>
-      <button
-        className="selection-summary__clear"
-        type="button"
-        onClick={onClear}
-      >
-        Limpar seleção
-      </button>
+      <PanelTop
+        label={inspection ? 'Trecho inspecionado' : presented ? presented.kindLabel : 'Elemento selecionado'}
+        color={selection.color}
+        closeLabel={closeLabel}
+        onClose={onClear}
+      />
+      {inspection ? (
+        <>
+          <InspectionBlock inspection={inspection} />
+          <details className="technical">
+            <summary>
+              Dados do tubo <Chevron />
+            </summary>
+            {pipeData}
+          </details>
+        </>
+      ) : (
+        <>
+          <div className="detail-title">
+            <div>
+              <span className="eyebrow">{presented ? presented.kindLabel : 'Rede'}</span>
+              <h2>{presented ? presented.title : selection.networkName}</h2>
+            </div>
+          </div>
+          <section className="detail-section" aria-label={presented ? 'Informações' : 'Atributos'}>
+            {pipeData}
+          </section>
+        </>
+      )}
     </aside>
   )
 }
 
-// Vídeo-inspeção do tubo (DEC-038): na ordem pedida pelo usuário — título, trecho, resumo entre traços e os dados.
+function PanelTop({
+  label,
+  color,
+  closeLabel,
+  onClose,
+  anomaly = false,
+}: {
+  readonly label: string
+  readonly color: string
+  readonly closeLabel: string
+  readonly onClose: () => void
+  readonly anomaly?: boolean
+}) {
+  return (
+    <div className="detail-top">
+      <span className={anomaly ? 'selection-type selection-type--anomaly' : 'selection-type'}>
+        <i
+          className={anomaly ? 'pin' : 'line-symbol'}
+          style={{ backgroundColor: color }}
+          aria-hidden="true"
+        />
+        {label}
+      </span>
+      <button className="icon-button" type="button" onClick={onClose} aria-label={closeLabel} title={closeLabel}>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </button>
+    </div>
+  )
+}
+
+function Chevron() {
+  return (
+    <svg className="chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+// Vídeo-inspeção do tubo (DEC-038), no visual do Figma (04/12/2026): título, trecho, resumo, números e dados.
 function InspectionBlock({
   inspection,
 }: {
   readonly inspection: ReturnType<typeof presentInspection>
 }) {
   return (
-    <section className="selection-summary__inspection" aria-label="Vídeo inspeção">
-      <span className="selection-summary__eyebrow">{inspection.title}</span>
-      {inspection.section && <strong className="selection-summary__section">{inspection.section}</strong>}
-      {inspection.summary && (
-        <p className="selection-summary__inspection-summary">{inspection.summary}</p>
-      )}
-      <dl className="selection-summary__properties selection-summary__inspection-data">
-        {inspection.rows.map((row) => (
-          <Detail key={row.label} label={row.label} value={row.value} />
-        ))}
+    <section className="inspection-block" aria-label="Vídeo inspeção">
+      <div className="detail-title">
         <div>
-          <dt>Quantidade de anomalias</dt>
-          <dd>
-            {inspection.occurrences}
-            {inspection.severe && (
-              <span className="selection-summary__severe-count">{inspection.severe}</span>
+          <span className="eyebrow">{inspection.title}</span>
+          <h2>{inspection.section ?? 'Trecho'}</h2>
+        </div>
+        <span className="status-pill">
+          <i aria-hidden="true" /> Inspecionado
+        </span>
+      </div>
+      {inspection.summary && <p className="summary">{inspection.summary}</p>}
+      <div className="metric-grid">
+        <Metric label="Extensão filmada" value={inspection.investigatedMetres} unit="m" />
+        <Metric label="Diâmetro" value={inspection.diameterMm} unit="mm" />
+        <Metric label="Anomalias" value={String(inspection.occurrenceCount)} unit="registros" />
+      </div>
+      <dl className="data-list">
+        {inspection.location && <DataRow label="Local" value={inspection.location} />}
+        <div className="data-row data-row--accent">
+          <dt>Criticidade</dt>
+          <dd className="critical">
+            {inspection.severe ? (
+              <b className="selection-summary__severe-count">{inspection.severe}</b>
+            ) : (
+              'Nenhuma grave'
             )}
+            {inspection.others ? ' · ' : ''}
+            {inspection.others}
           </dd>
         </div>
-        {inspection.report && <Detail label="Relatório" value={inspection.report} />}
+        {inspection.report && <DataRow label="Relatório" value={inspection.report} />}
       </dl>
     </section>
+  )
+}
+
+function Metric({
+  label,
+  value,
+  unit,
+}: {
+  readonly label: string
+  readonly value: string | null
+  readonly unit: string
+}) {
+  return (
+    <div>
+      <span>{label}</span>
+      <strong>
+        {value ?? '—'} {value !== null && <small>{unit}</small>}
+      </strong>
+    </div>
+  )
+}
+
+function DataRow({ label, value }: { readonly label: string; readonly value: string | null }) {
+  return (
+    <div className="data-row">
+      <dt>{label}</dt>
+      <dd title={value ?? undefined}>{value || '—'}</dd>
+    </div>
+  )
+}
+
+// Dados do CAD fora do modo apresentação: tipo, código e todos os atributos.
+function TechnicalData({
+  selection,
+  state,
+  onRetry,
+}: {
+  readonly selection: SelectedNetworkFeature
+  readonly state: FeatureDetailsState
+  readonly onRetry: () => void
+}) {
+  return (
+    <>
+      <dl className="data-list">
+        <DataRow label="Tipo" value={selection.networkType} />
+        <DataRow label="ID" value={selection.featureId} />
+      </dl>
+      <FeatureAttributes state={state} onRetry={onRetry} />
+    </>
   )
 }
 
@@ -194,15 +250,15 @@ function PresentedAttributes({
 
   if (attributes.length === 0) {
     return (
-      <p className="selection-summary__message">
+      <p className="panel-message">
         Sem informações cadastradas para este elemento.
       </p>
     )
   }
   return (
-    <dl className="selection-summary__properties">
+    <dl className="data-list">
       {attributes.map((attribute) => (
-        <Detail key={attribute.label} label={attribute.label} value={attribute.value} />
+        <DataRow key={attribute.label} label={attribute.label} value={attribute.value} />
       ))}
     </dl>
   )
@@ -214,7 +270,7 @@ function AnomalySummary({
   detailsState,
   onClear,
   onRetry,
-  presentation,
+  closeLabel,
   photoUrl,
 }: {
   readonly photoUrl?: (fileName: string) => string
@@ -222,74 +278,68 @@ function AnomalySummary({
   readonly detailsState: FeatureDetailsState
   readonly onClear: () => void
   readonly onRetry: () => void
-  readonly presentation: boolean
+  readonly closeLabel: string
 }) {
   const anomaly =
     detailsState.kind === 'ready' ? presentAnomaly(detailsState.details.properties) : null
   const severe = anomaly?.severe === true
   const photo =
     detailsState.kind === 'ready' && photoUrl ? photoFileName(detailsState.details.properties.foto) : null
+  const videoTime = anomaly?.rows.find((row) => row.label === 'Instante do vídeo')?.value ?? null
   return (
     <aside
-      className={
-        severe
-          ? 'selection-summary selection-summary--anomaly selection-summary--severe'
-          : 'selection-summary selection-summary--anomaly'
-      }
+      className={`panel detail-panel anomaly-panel${severe ? ' anomaly-panel--severe' : ''}`}
       aria-label="Elemento selecionado"
       aria-live="polite"
     >
-      <div className="selection-summary__heading">
-        <span
-          className="selection-summary__swatch"
-          style={{ backgroundColor: severe ? ANOMALY_SEVERE_COLOR : ANOMALY_COLOR }}
-          aria-hidden="true"
-        />
+      <PanelTop
+        label="Anomalia da inspeção"
+        color={severe ? ANOMALY_SEVERE_COLOR : ANOMALY_COLOR}
+        closeLabel={closeLabel}
+        onClose={onClear}
+        anomaly
+      />
+      <div className="detail-title">
         <div>
-          <span className="selection-summary__eyebrow">
-            Anomalia da inspeção
-            {severe && <span className="selection-summary__badge">Grave</span>}
-          </span>
-          <strong>{anomaly?.title ?? fallbackTitle}</strong>
+          <span className="eyebrow">Ocorrência</span>
+          <h2>{anomaly?.title ?? fallbackTitle}</h2>
         </div>
+        {severe && <span className="severity">Grave</span>}
       </div>
       {anomaly ? (
-        <section className="selection-summary__attributes" aria-label="Informações">
-          {photo && photoUrl && <AnomalyPhoto key={photo} src={photoUrl(photo)} />}
-          {anomaly.description && (
-            <p className="selection-summary__description">{anomaly.description}</p>
-          )}
-          <dl className="selection-summary__properties">
+        <section className="detail-section" aria-label="Informações">
+          {photo && photoUrl && <AnomalyPhoto key={photo} src={photoUrl(photo)} timestamp={videoTime} />}
+          {anomaly.description && <p className="description">{anomaly.description}</p>}
+          <dl className="data-list">
             {anomaly.rows.map((row) => (
-              <Detail key={row.label} label={row.label} value={row.value} />
+              <DataRow key={row.label} label={row.label} value={row.value} />
             ))}
           </dl>
         </section>
       ) : (
         <FeatureAttributes state={detailsState} onRetry={onRetry} />
       )}
-      <button className="selection-summary__clear" type="button" onClick={onClear}>
-        {presentation ? 'Fechar' : 'Limpar seleção'}
-      </button>
     </aside>
   )
 }
 
 // Foto principal da ocorrência (M5.5, DEC-040). Clique abre a foto inteira numa aba nova. Sem a foto na API
 // (pacote importado antes do M5.5, ou só o .geomap.json), avisa em vez de mostrar uma imagem quebrada.
-function AnomalyPhoto({ src }: { readonly src: string }) {
+function AnomalyPhoto({ src, timestamp }: { readonly src: string; readonly timestamp: string | null }) {
   const [failed, setFailed] = useState(false)
   if (failed) {
     return (
-      <p className="selection-summary__photo-missing">
+      <p className="photo-missing">
         Foto não encontrada. Importe o pacote .zip de novo para trazer as fotos.
       </p>
     )
   }
 
   return (
-    <a className="selection-summary__photo" href={src} target="_blank" rel="noreferrer" title="Abrir a foto inteira">
+    <a className="inspection-image" href={src} target="_blank" rel="noreferrer" title="Abrir a foto inteira">
       <img src={src} alt="Foto da anomalia" loading="lazy" onError={() => setFailed(true)} />
+      <span className="image-action">Ampliar imagem</span>
+      {timestamp && <span className="timestamp">{timestamp}</span>}
     </a>
   )
 }
@@ -302,18 +352,18 @@ function FeatureAttributes({
   readonly onRetry: () => void
 }) {
   if (state.kind === 'idle' || state.kind === 'loading') {
-    return <p className="selection-summary__message">Carregando atributos…</p>
+    return <p className="panel-message">Carregando atributos…</p>
   }
   if (state.kind === 'not-found') {
     return (
-      <p className="selection-summary__message">
+      <p className="panel-message">
         A feição não foi encontrada.
       </p>
     )
   }
   if (state.kind === 'error') {
     return (
-      <div className="selection-summary__feedback" role="alert">
+      <div className="panel-feedback" role="alert">
         <p>{state.message}</p>
         <button type="button" onClick={onRetry}>
           Tentar novamente
@@ -327,11 +377,11 @@ function FeatureAttributes({
   )
   return (
     <>
-      <dl className="selection-summary__metadata">
-        <Detail label="Origem" value={state.details.sourceType} />
-        <Detail label="ID de origem" value={state.details.sourceId} />
-        <Detail label="Camada de origem" value={state.details.sourceLayer} />
-        <Detail
+      <dl className="data-list data-list--meta">
+        <DataRow label="Origem" value={state.details.sourceType} />
+        <DataRow label="ID de origem" value={state.details.sourceId} />
+        <DataRow label="Camada de origem" value={state.details.sourceLayer} />
+        <DataRow
           label="Registrado em"
           value={new Intl.DateTimeFormat('pt-BR', {
             dateStyle: 'short',
@@ -340,32 +390,17 @@ function FeatureAttributes({
         />
       </dl>
       {properties.length === 0 ? (
-        <p className="selection-summary__message">
+        <p className="panel-message">
           Nenhum atributo adicional.
         </p>
       ) : (
-        <dl className="selection-summary__properties">
+        <dl className="data-list">
           {properties.map(([name, value]) => (
-            <Detail key={name} label={name} value={formatValue(value)} />
+            <DataRow key={name} label={name} value={formatValue(value)} />
           ))}
         </dl>
       )}
     </>
-  )
-}
-
-function Detail({
-  label,
-  value,
-}: {
-  readonly label: string
-  readonly value: string | null
-}) {
-  return (
-    <div>
-      <dt>{label}</dt>
-      <dd title={value ?? undefined}>{value || '—'}</dd>
-    </div>
   )
 }
 

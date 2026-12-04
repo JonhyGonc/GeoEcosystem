@@ -9,6 +9,13 @@ export interface PresentedInspection {
   readonly occurrences: string
   readonly severe: string | null
   readonly report: string | null
+  /** Para o painel novo (Figma, 04/12/2026): números separados das unidades. */
+  readonly location: string | null
+  readonly investigatedMetres: string | null
+  readonly diameterMm: string | null
+  readonly occurrenceCount: number
+  /** "5 outras": as ocorrências que não são graves (a inspeção só diz grave ou não). */
+  readonly others: string | null
 }
 
 interface PipeContext {
@@ -41,6 +48,11 @@ export function presentInspection(
         ? null
         : `${inspection.severeOccurrences} ${inspection.severeOccurrences === 1 ? 'grave' : 'graves'}`,
     report: inspection.report,
+    location: inspection.location,
+    investigatedMetres: inspection.investigatedMetres === null ? null : formatNumber(inspection.investigatedMetres),
+    diameterMm: inspection.diameterMm === null ? null : formatNumber(inspection.diameterMm),
+    occurrenceCount: inspection.occurrences,
+    others: othersLabel(inspection.occurrences - inspection.severeOccurrences),
   }
 }
 
@@ -55,6 +67,11 @@ function networkKind(pipe: PipeContext): string {
   if (/PLUV|DRENAG/.test(text)) return 'redes de drenagem pluvial'
   if (/ESGOT/.test(text)) return 'redes de esgoto'
   return 'redes'
+}
+
+function othersLabel(count: number): string | null {
+  if (count <= 0) return null
+  return `${count} ${count === 1 ? 'outra' : 'outras'}`
 }
 
 function mostFrequent(inspection: FeatureInspection): string | null {

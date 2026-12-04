@@ -158,7 +158,7 @@ function App({
         showZoom: true,
         visualizePitch: false,
       }),
-      'top-right',
+      'bottom-right',
     )
     map.addControl(
       new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }),
@@ -479,41 +479,27 @@ function App({
         aria-label="Mapa interativo GeoMap"
       />
 
-      <header className={presentation.enabled ? 'map-header map-header--presentation' : 'map-header'}>
-        {presentation.enabled ? (
-          <PresentationHeading presentation={presentation} />
-        ) : (
+      <header className="panel topbar">
+        {presentation.enabled ? <PresentationHeading presentation={presentation} /> : <Brand />}
+        {projectCatalog.kind === 'ready' && selectedProjectId && (
           <>
-            <span className="map-header__eyebrow">Protótipo 0.1</span>
-            <h1>GeoMap</h1>
-            <p>Visualizador geográfico de redes de tubulação</p>
+            <span className="divider" aria-hidden="true" />
+            <ProjectSelector
+              projects={projectCatalog.projects}
+              selectedProjectId={selectedProjectId}
+              onProjectChange={changeProject}
+              onLocate={locateSelectedProject}
+              locateDisabledReason={locateDisabledReason(currentLocation)}
+            />
           </>
         )}
-        {projectCatalog.kind === 'ready' && selectedProjectId && (
-          <ProjectSelector
-            projects={projectCatalog.projects}
-            selectedProjectId={selectedProjectId}
-            onProjectChange={changeProject}
-            onLocate={locateSelectedProject}
-            locateDisabledReason={locateDisabledReason(currentLocation)}
-          />
-        )}
-        {selectedProjectId && (
-          <OrthophotoControl
-            state={
-              orthophoto?.projectId === selectedProjectId
-                ? orthophoto.state
-                : { kind: 'loading' }
-            }
-            display={orthophotoDisplay}
-            onDisplayChange={changeOrthophotoDisplay}
-          />
-        )}
         {configuration.kind === 'ready' && !presentation.enabled && (
-          <ImportPanel
-            apiBaseUrl={configuration.value.apiBaseUrl}
-            onImported={showImportedProject}
-          />
+          <div className="top-actions">
+            <ImportPanel
+              apiBaseUrl={configuration.value.apiBaseUrl}
+              onImported={showImportedProject}
+            />
+          </div>
         )}
       </header>
 
@@ -545,17 +531,49 @@ function App({
         />
       )}
 
-      {showStatus && (
-        <aside
-          className={`map-status map-status--${displayedNetworkStatus.kind}`}
-          aria-label="Status das redes"
-          aria-live="polite"
-        >
-          <span className="map-status__dot" aria-hidden="true" />
-          <span>{displayedNetworkStatus.message}</span>
-        </aside>
-      )}
+      <div className="bottom-center">
+        {showStatus && (
+          <aside
+            className={`map-status map-status--${displayedNetworkStatus.kind}`}
+            aria-label="Status das redes"
+            aria-live="polite"
+          >
+            <span className="map-status__dot" aria-hidden="true" />
+            <span>{displayedNetworkStatus.message}</span>
+          </aside>
+        )}
+        {selectedProjectId && (
+          <div className="panel orthophoto-bar">
+            <OrthophotoControl
+              state={
+                orthophoto?.projectId === selectedProjectId
+                  ? orthophoto.state
+                  : { kind: 'loading' }
+              }
+              display={orthophotoDisplay}
+              onDisplayChange={changeOrthophotoDisplay}
+            />
+          </div>
+        )}
+      </div>
     </main>
+  )
+}
+
+// Marca do visual novo (Figma, 04/12/2026): símbolo, GeoMap e a empresa.
+function Brand() {
+  return (
+    <div className="brand">
+      <span className="brand-mark" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <div>
+        <h1>GeoMap</h1>
+        <small>Geofran Engenharia</small>
+      </div>
+    </div>
   )
 }
 
@@ -565,18 +583,24 @@ function PresentationHeading({
   readonly presentation: PresentationConfig
 }) {
   return (
-    <div className="map-brand">
+    <div className="brand brand--presentation">
       {presentation.logoUrl ? (
-        <img
-          className="map-brand__logo"
-          src={presentation.logoUrl}
-          alt={presentation.companyName}
-        />
+        <img className="brand__logo" src={presentation.logoUrl} alt={presentation.companyName} />
       ) : (
-        <span className="map-brand__company">{presentation.companyName}</span>
+        <span className="brand-mark" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
       )}
-      <h1>{presentation.clientName ?? 'Cadastro de redes'}</h1>
-      <p>{presentation.subtitle ?? 'Cadastro técnico de redes de tubulação'}</p>
+      <div>
+        <h1>{presentation.clientName ?? 'Cadastro de redes'}</h1>
+        <small>
+          {!presentation.logoUrl && <span className="brand__company">{presentation.companyName}</span>}
+          {!presentation.logoUrl && ' · '}
+          {presentation.subtitle ?? 'Cadastro técnico de redes de tubulação'}
+        </small>
+      </div>
     </div>
   )
 }

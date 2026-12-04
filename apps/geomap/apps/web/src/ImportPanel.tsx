@@ -43,6 +43,7 @@ export function ImportPanel({ apiBaseUrl, onImported }: ImportPanelProps) {
   }
 
   const results = state.kind === 'idle' ? [] : state.results
+  const imported = results.filter((result) => result.kind === 'imported').length
 
   return (
     <div className="import-panel">
@@ -61,23 +62,54 @@ export function ImportPanel({ apiBaseUrl, onImported }: ImportPanelProps) {
       />
       <button
         type="button"
-        className="import-panel__button"
+        className="primary compact"
         onClick={() => input.current?.click()}
         disabled={state.kind === 'importing'}
+        title="Importar arquivos .geomap.json ou o pacote .zip do GeoAutoEngine"
       >
-        {state.kind === 'importing' ? `Importando ${state.current}…` : 'Importar .geomap.json ou .zip'}
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M12 16V4m0 0l-5 5m5-5l5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <span>{state.kind === 'importing' ? `Importando ${state.current}…` : 'Importar dados'}</span>
       </button>
       {results.length > 0 && (
-        <ul className="import-panel__results" aria-label="Resultado da importação" aria-live="polite">
-          {results.map((result, index) => (
-            <li key={`${index}-${result.fileName}`} className={`import-panel__result import-panel__result--${result.kind}`}>
-              <strong>{result.fileName}</strong>{' '}
-              {result.kind === 'imported'
-                ? `importado: ${result.imported} ${result.unit ?? 'feição(ões)'}${result.replaced > 0 ? `, ${result.replaced} substituída(s)` : ''}`
-                : `recusado: ${result.errors.map((error) => `${error.message} (${error.code})`).join('; ')}`}
-            </li>
-          ))}
-        </ul>
+        <div className="panel import-popover">
+          <div className="panel-heading">
+            <div>
+              <span className="eyebrow">Arquivos do projeto</span>
+              <h2>{state.kind === 'importing' ? 'Importando…' : 'Importação concluída'}</h2>
+            </div>
+            {state.kind === 'done' && (
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Fechar resultados"
+                onClick={() => setState({ kind: 'idle' })}
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              </button>
+            )}
+          </div>
+          <p className="import-summary">
+            <strong>
+              {imported} de {results.length} {results.length === 1 ? 'arquivo importado' : 'arquivos importados'}
+            </strong>
+          </p>
+          <ul className="import-results" aria-label="Resultado da importação" aria-live="polite">
+            {results.map((result, index) => (
+              <li key={`${index}-${result.fileName}`} className={`file-result file-result--${result.kind}`}>
+                <strong>{result.fileName}</strong>{' '}
+                <small>
+                  {result.kind === 'imported'
+                    ? `importado: ${result.imported} ${result.unit ?? 'feição(ões)'}${result.replaced > 0 ? `, ${result.replaced} substituída(s)` : ''}`
+                    : `recusado: ${result.errors.map((error) => `${error.message} (${error.code})`).join('; ')}`}
+                </small>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   )
